@@ -23,6 +23,8 @@ import { currentEndpoint, disablePush, enablePush, getPushStatus, type PushStatu
 import { useViewport } from '@/lib/useViewport';
 import { BeansTab } from '@/components/beans/BeansTab';
 import { AheadSection, MorningsCard } from '@/components/AheadCard';
+import { FlapRow } from '@/components/SplitFlap';
+import { ON_GREEN, Heading } from '@/components/HubParts';
 
 type Tab = 'queue' | 'order' | 'beans' | 'more';
 
@@ -340,25 +342,22 @@ export default function BaristaHubPage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: palette.cream, color: palette.bg, width: '100%' }}>
+    <div style={{ minHeight: '100vh', background: palette.bg, color: palette.cream, width: '100%' }}>
       <div style={{ minHeight: '100vh', fontFamily: "'Manrope', sans-serif", maxWidth: isTablet ? '1200px' : '480px', margin: '0 auto', width: '100%', paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}>
 
-        {/* Header: the tabs live in the bottom bar now */}
-        <div style={{ background: palette.bg, color: palette.cream, padding: '14px 20px', paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Logo size={26} color={palette.brass} stroke={6} />
-            <span style={{ fontFamily: "'Fraunces', serif", fontSize: '20px', fontWeight: 300, letterSpacing: '-0.02em' }}>
-              daizu
-            </span>
-            <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.25em', color: palette.brass, textTransform: 'uppercase' }}>
-              {tab === 'queue' ? (fromBar ? 'bartender' : 'barista') : tab}
-            </span>
+        {/* Header: the menu's own masthead, on the same green. Exit goes back
+            to the menu he came from (cafe, or bar with ?from=bar). */}
+        <div style={{ padding: '16px 20px 4px', paddingTop: 'calc(16px + env(safe-area-inset-top, 0px))', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', minWidth: 0 }}>
+            <span style={{ alignSelf: 'center', display: 'flex' }}><Logo size={28} color={palette.brass} stroke={6} /></span>
+            <span style={{ fontFamily: "'Fraunces', serif", fontSize: '26px', fontWeight: 300, letterSpacing: '-0.02em' }}>daizu</span>
+            <span style={{ fontFamily: "'Noto Serif JP', serif", fontSize: '15px', color: palette.brass }}>大豆</span>
           </div>
           <button
             onClick={() => router.push(fromBar ? '/?mode=bar' : '/')}
-            style={{ background: 'transparent', border: `1px solid ${palette.brass}66`, color: palette.brass, fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.15em', padding: '0 12px', minHeight: '36px', borderRadius: '2px', textTransform: 'uppercase', cursor: 'pointer' }}
+            style={{ flexShrink: 0, background: 'transparent', border: `1px solid ${palette.brass}80`, color: palette.brass, fontFamily: "'Geist Mono', monospace", fontSize: '12px', padding: '0 14px', minHeight: '40px', borderRadius: '6px', cursor: 'pointer' }}
           >
-            ← exit
+            ← {fromBar ? 'bar' : 'menu'}
           </button>
         </div>
 
@@ -366,11 +365,11 @@ export default function BaristaHubPage() {
         {tab === 'queue' && (
           <QueueBody active={active} palette={palette} onPick={(id) => router.push(`/barista/order/${id}`)} onReady={readyOrder} onDelete={deleteOrder} onClearAll={clearAll} />
         )}
-        {tab === 'order' && <OrderBody palette={palette} isTablet={isTablet} />}
+        {tab === 'order' && <OrderBody palette={palette} isTablet={isTablet} outOfStock={outOfStock} />}
         {tab === 'beans' && <BeansTab />}
         {tab === 'more' && (
           <>
-            <StatsBody palette={palette} />
+            <StatsBody palette={palette} outOfStock={outOfStock} isTablet={isTablet} />
             <SettingsBody outOfStock={outOfStock} onToggle={toggleStock} batches={batches} onLogBatch={logBatch} palette={palette} />
           </>
         )}
@@ -380,7 +379,7 @@ export default function BaristaHubPage() {
       <nav
         style={{
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 40,
-          background: palette.bg, borderTop: '1px solid #00000033',
+          background: '#142E25', borderTop: `1px solid ${ON_GREEN.line}`,
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)',
         }}
@@ -456,7 +455,7 @@ function TabIcon({ id }: { id: Tab }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // OrderBody — bartender POS
 // ─────────────────────────────────────────────────────────────────────────────
-function OrderBody({ palette, isTablet }: { palette: any; isTablet: boolean }) {
+function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: boolean; outOfStock: OutOfStock }) {
   const [menuMode, setMenuMode] = useState<'bar' | 'cafe'>('bar');
   const [selected, setSelected]   = useState<PosItem | null>(null);
   const [strength, setStrength]   = useState<'light' | 'standard' | 'strong'>('standard');
@@ -544,7 +543,7 @@ function OrderBody({ palette, isTablet }: { palette: any; isTablet: boolean }) {
   };
 
   const orderPanel = selected && !sent && (
-    <div ref={panelRef} style={{ background: '#fff', border: `0.5px solid ${palette.bg}11`, borderRadius: '14px', padding: '16px', scrollMarginBottom: '104px', scrollMarginTop: '72px', ...(isTablet ? {} : { marginTop: '12px' }) }}>
+    <div ref={panelRef} style={{ background: palette.cream, color: palette.bg, borderRadius: '16px', padding: '16px', scrollMarginBottom: '104px', scrollMarginTop: '72px', ...(isTablet ? {} : { marginTop: '12px' }) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
         <div>
           <p style={{ fontFamily: "'Fraunces', serif", fontSize: '22px', margin: 0, color: palette.bg, fontWeight: 300 }}>{selected.display}</p>
@@ -635,18 +634,32 @@ function OrderBody({ palette, isTablet }: { palette: any; isTablet: boolean }) {
   );
 
   const sentBanner = sent && (
-    <div style={{ background: '#fff', border: `0.5px solid ${palette.bg}11`, borderRadius: '14px', padding: '28px 16px', textAlign: 'center', ...(isTablet ? {} : { marginTop: '12px' }) }}>
+    <div style={{ background: palette.cream, borderRadius: '16px', padding: '28px 16px', textAlign: 'center', ...(isTablet ? {} : { marginTop: '12px' }) }}>
       <p style={{ fontFamily: "'Fraunces', serif", fontSize: '26px', fontWeight: 300, color: palette.bg, margin: '0 0 4px' }}>queued.</p>
-      <p style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', color: palette.brass, letterSpacing: '0.2em', textTransform: 'uppercase', margin: 0 }}>{selected?.display} · in the queue</p>
+      <p style={{ fontSize: '13px', color: palette.bg, opacity: 0.6, margin: 0 }}>{selected?.display.toLowerCase()} is in the queue</p>
     </div>
   );
+
+  // A drink on the green: brass outline, cream when picked. One she can't
+  // order (86'd) is struck through but still tappable, for a guest.
+  const tile = (item: PosItem) => {
+    const on = selected?.name === item.name;
+    const out = outOfStock.drinks.includes(item.name);
+    return (
+      <button key={item.name} onClick={() => selectItem(item)} aria-pressed={on} style={{ background: on ? palette.cream : 'rgba(245,237,224,0.06)', border: `1px solid ${on ? palette.cream : `${palette.brass}40`}`, borderRadius: '12px', padding: '14px 8px 10px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: out && !on ? 0.4 : 1, transition: 'background 120ms ease, border-color 120ms ease' }}>
+        <PosIcon type={item.name} />
+        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: '12.5px', color: on ? palette.bg : palette.cream, marginTop: '8px', lineHeight: 1.3, overflowWrap: 'anywhere', width: '100%', textAlign: 'center', textDecoration: out ? 'line-through' : 'none' }}>{item.display.toLowerCase()}</span>
+        {out && <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', color: on ? palette.accent : ON_GREEN.red, marginTop: '2px' }}>86&apos;d</span>}
+      </button>
+    );
+  };
 
   return (
     <div style={{ padding: '14px' }}>
       {/* cocktails / coffee toggle */}
-      <div style={{ display: 'flex', gap: '6px', marginBottom: '12px' }}>
+      <div role="tablist" style={{ display: 'flex', gap: '3px', padding: '3px', marginBottom: '14px', background: 'rgba(0,0,0,0.25)', borderRadius: '24px', maxWidth: isTablet ? '420px' : undefined }}>
         {(['bar', 'cafe'] as const).map((m) => (
-          <button key={m} onClick={() => { setMenuMode(m); setSelected(null); setSent(false); }} style={{ flex: 1, padding: '8px 0', border: `0.5px solid ${menuMode === m ? palette.brass : `${palette.brass}44`}`, borderRadius: '8px', background: menuMode === m ? palette.brass : 'transparent', color: menuMode === m ? palette.bg : palette.brass, fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase', cursor: 'pointer', transition: 'all 150ms ease' }}>
+          <button key={m} role="tab" aria-selected={menuMode === m} onClick={() => { setMenuMode(m); setSelected(null); setSent(false); }} style={{ flex: 1, minHeight: '40px', border: 'none', borderRadius: '21px', background: menuMode === m ? palette.cream : 'transparent', color: menuMode === m ? palette.bg : ON_GREEN.dim, fontFamily: "'Geist Mono', monospace", fontSize: '12px', fontWeight: menuMode === m ? 600 : 400, cursor: 'pointer', transition: 'background 150ms ease, color 150ms ease' }}>
             {m === 'bar' ? 'cocktails' : 'coffee'}
           </button>
         ))}
@@ -657,10 +670,7 @@ function OrderBody({ palette, isTablet }: { palette: any; isTablet: boolean }) {
         <div style={{ display: 'grid', gridTemplateColumns: selected && !sent ? '1fr 380px' : '1fr', gap: '20px', alignItems: 'start', transition: 'grid-template-columns 300ms ease' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: '8px' }}>
             {items.map((item) => (
-              <button key={item.name} onClick={() => selectItem(item)} style={{ background: '#fff', border: selected?.name === item.name ? `1.5px solid ${palette.brass}` : `0.5px solid ${palette.bg}11`, borderRadius: '12px', padding: '14px 8px 10px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', transition: 'border-color 120ms ease' }}>
-                <PosIcon type={item.name} />
-                <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', color: palette.bg, letterSpacing: '0.04em', marginTop: '9px', lineHeight: 1.35, wordBreak: 'break-word', width: '100%', textAlign: 'center' }}>{item.display}</span>
-              </button>
+              tile(item)
             ))}
           </div>
           <div>
@@ -672,10 +682,7 @@ function OrderBody({ palette, isTablet }: { palette: any; isTablet: boolean }) {
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: '8px', marginBottom: '12px' }}>
             {items.map((item) => (
-              <button key={item.name} onClick={() => selectItem(item)} style={{ background: '#fff', border: selected?.name === item.name ? `1.5px solid ${palette.brass}` : `0.5px solid ${palette.bg}11`, borderRadius: '12px', padding: '14px 8px 10px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', transition: 'border-color 120ms ease' }}>
-                <PosIcon type={item.name} />
-                <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', color: palette.bg, letterSpacing: '0.04em', marginTop: '9px', lineHeight: 1.35, wordBreak: 'break-word', width: '100%', textAlign: 'center' }}>{item.display}</span>
-              </button>
+              tile(item)
             ))}
           </div>
           {orderPanel}
@@ -686,7 +693,7 @@ function OrderBody({ palette, isTablet }: { palette: any; isTablet: boolean }) {
   );
 }
 // ─────────────────────────────────────────────────────────────────────────────
-// QueueBody (unchanged)
+// QueueBody
 // ─────────────────────────────────────────────────────────────────────────────
 /** " · less sweet · extra shot": sweetness and extras when not the default. */
 function cafeExtras(order: Order): string {
@@ -695,37 +702,43 @@ function cafeExtras(order: Order): string {
   return [sweet, ...extras].filter(Boolean).map((x) => ` · ${x}`).join('');
 }
 
+/** The two half-circle bites that make a card read as a paper ticket. */
+function TicketNotches({ color }: { color: string }) {
+  const dot: React.CSSProperties = { position: 'absolute', top: '50%', width: '14px', height: '14px', marginTop: '-7px', borderRadius: '50%', background: color, pointerEvents: 'none', zIndex: 1 };
+  return <><span aria-hidden style={{ ...dot, left: '-7px' }} /><span aria-hidden style={{ ...dot, right: '-7px' }} /></>;
+}
+
 function QueueBody({ active, palette, onPick, onReady, onDelete, onClearAll }: {
   active: Order[]; palette: any; onPick: (id: number) => void; onReady: (id: number) => void; onDelete: (id: number) => void; onClearAll: () => void;
 }) {
   if (active.length === 0) {
     return (
-      <div style={{ padding: '20px' }}>
-        <div style={{ padding: '60px 20px', textAlign: 'center', border: `1px dashed ${palette.bg}33`, borderRadius: '2px' }}>
-          <p style={{ fontFamily: "'Fraunces', serif", fontSize: '22px', fontWeight: 300, margin: 0, color: palette.bg }}>all caught up.</p>
-          <p style={{ fontSize: '13px', opacity: 0.6, margin: '8px 0 0', fontStyle: 'italic' }}>no orders waiting</p>
+      <div style={{ padding: '16px 20px' }}>
+        <div style={{ padding: '56px 20px', textAlign: 'center', border: `1px dashed ${palette.brass}55`, borderRadius: '14px' }}>
+          <p style={{ fontFamily: "'Fraunces', serif", fontSize: '24px', fontWeight: 300, margin: 0, color: palette.cream }}>all caught up.</p>
+          <p style={{ fontSize: '13px', color: ON_GREEN.dim, margin: '8px 0 0', fontStyle: 'italic' }}>no orders waiting</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: '20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-        <p style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.12em', whiteSpace: 'nowrap', color: palette.surface, opacity: 0.6, textTransform: 'uppercase', margin: 0 }}>swipe → ready · ← delete</p>
-        <button onClick={onClearAll} style={{ background: 'transparent', border: `1px solid ${palette.accent}66`, color: palette.accent, fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.15em', padding: '5px 12px', minHeight: '40px', borderRadius: '2px', textTransform: 'uppercase', cursor: 'pointer' }}>clear all</button>
-      </div>
+    <div style={{ padding: '16px 20px 20px' }}>
+      <Heading
+        note={`${active.length} · swipe → ready, ← delete`}
+        right={<button onClick={onClearAll} style={{ flexShrink: 0, background: 'transparent', border: `1px solid ${ON_GREEN.red}88`, color: ON_GREEN.red, fontFamily: "'Geist Mono', monospace", fontSize: '12px', padding: '0 12px', minHeight: '40px', borderRadius: '20px', cursor: 'pointer' }}>clear all</button>}
+      >now</Heading>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {active.map((order) => (
           <SwipeRow key={order.id} onDelete={() => onDelete(order.id)} onReady={() => onReady(order.id)} palette={palette}>
             <div
               style={{
-                width: '100%', background: '#fff',
-                border: `0.5px solid ${palette.bg}11`,
-                borderRadius: '16px',
+                width: '100%', background: palette.cream,
+                borderRadius: '8px', position: 'relative',
                 display: 'flex', overflow: 'hidden',
               }}
             >
+              <TicketNotches color={palette.bg} />
               {/* drink-color accent bar */}
               <div style={{ width: '6px', flexShrink: 0, background: getDrinkColor(order.drink) }} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
@@ -764,16 +777,22 @@ function QueueBody({ active, palette, onPick, onReady, onDelete, onClearAll }: {
                       }}>
                         {order.status === 'received' ? '● new' : (order.status === 'brewing' && order.category === 'bar' ? '● mixing' : order.status)}
                       </span>
-                      <p style={{ margin: '5px 0 0', fontSize: '10px', color: palette.bg, opacity: 0.4, fontFamily: "'Geist Mono', monospace" }}>
-                        {timeAgo(order.queued_at ?? order.created_at)}
-                      </p>
+                      {/* Red once it has waited five minutes */}
+                      {(() => {
+                        const late = Date.now() - new Date(order.queued_at ?? order.created_at).getTime() > 5 * 60_000;
+                        return (
+                          <p style={{ margin: '6px 0 0', fontSize: '11px', color: late ? palette.accent : palette.bg, opacity: late ? 1 : 0.45, fontWeight: late ? 600 : 400, fontFamily: "'Geist Mono', monospace", whiteSpace: 'nowrap' }}>
+                            {timeAgo(order.queued_at ?? order.created_at)}
+                          </p>
+                        );
+                      })()}
                     </div>
                   </button>
                   {/* one tap to ready, for when swiping is awkward */}
                   <button
                     onClick={() => onReady(order.id)}
                     aria-label={`mark ${order.drink.toLowerCase()} ready`}
-                    style={{ flexShrink: 0, alignSelf: 'center', width: '48px', height: '48px', margin: '0 12px 0 4px', borderRadius: '50%', border: `1px solid ${palette.bg}33`, background: 'transparent', color: palette.bg, fontSize: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    style={{ flexShrink: 0, alignSelf: 'center', width: '48px', height: '48px', margin: '0 16px 0 4px', borderRadius: '50%', border: 'none', background: palette.bg, color: palette.cream, fontSize: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                   >
                     ✓
                   </button>
@@ -805,7 +824,7 @@ function QueueBody({ active, palette, onPick, onReady, onDelete, onClearAll }: {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// StatsBody (unchanged)
+// StatsBody: the board and the numbers
 // ─────────────────────────────────────────────────────────────────────────────
 type Stats = {
   made: number; firstOrder: string | null; busiest: { day: string; drinks: number } | null;
@@ -814,37 +833,58 @@ type Stats = {
 };
 
 // All time, from GET /api/stats. "Made" means marked ready.
-function StatsBody({ palette }: { palette: any }) {
+function StatsBody({ palette, outOfStock, isTablet }: { palette: any; outOfStock: OutOfStock; isTablet: boolean }) {
   const [st, setSt] = useState<Stats | null>(null);
   useEffect(() => {
     fetch('/api/stats', { cache: 'no-store' }).then((r) => r.json()).then((d) => d.made != null && setSt(d)).catch(() => {});
   }, []);
-  const md = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toLowerCase();
+  const md = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  // The board: the count on top, then everything she can't order, in red.
+  // Rows are 16 tiles like her phone board; long names lose their tail.
+  const W = 16;
+  const count = st ? `${st.made.toLocaleString('en-US')} DRINKS` : '';
+  const digits = st ? st.made.toLocaleString('en-US').length : 0;
+  const out = [
+    ...outOfStock.drinks.map((n) => [...CAFE_ITEMS, ...BAR_ITEMS].find((i) => i.name === n)?.display ?? n),
+    ...outOfStock.milks.map((id) => `${MILKS.find((m) => m.id === id)?.label ?? id} milk`),
+    ...outOfStock.syrups.map((id) => SYRUPS.find((x) => x.id === id)?.label ?? id),
+  ].map((n) => n.toUpperCase());
+  const shown = out.length > 4 ? [...out.slice(0, 3), `+${out.length - 3} MORE`] : out;
+  const rows = shown.length
+    ? shown.map((n) => (n.startsWith('+') ? n : `${n.slice(0, W - 3).padEnd(W - 2)}86`))
+    : ['ALL ON THE MENU'];
+
+  const kv: [string, string][] = st ? [
+    ['since', st.firstOrder ? md(st.firstOrder) : '—'],
+    ['busiest night', st.busiest ? `${md(st.busiest.day).replace(/, \d{4}$/, '')} · ${st.busiest.drinks}` : '—'],
+    ['favorite', st.favorite ? `${st.favorite.drink.toLowerCase()} · ${st.favorite.count.toLocaleString('en-US')}×` : '—'],
+    ['hot · iced · cocktails', `${st.hot.toLocaleString('en-US')} · ${st.iced.toLocaleString('en-US')} · ${st.cocktails.toLocaleString('en-US')}`],
+    ['milk', Object.entries(st.milks).map(([k, v]) => `${k} ${v.toLocaleString('en-US')}×`).join(' · ') || '—'],
+    ['kisses', `${st.kisses.toLocaleString('en-US')} ♡`],
+  ] : [];
 
   return (
-    <div style={{ padding: '20px 20px 0', color: palette.bg }}>
-      <h2 style={{ fontFamily: "'Fraunces', serif", fontWeight: 300, fontSize: '30px', margin: '0 0 20px', letterSpacing: '-0.02em', lineHeight: 1.15 }}>
-        you&apos;ve made<br /><span style={{ color: palette.surface }}>{st ? st.made : '…'} drinks.</span>
-      </h2>
+    <div style={{ padding: '12px 14px 0', maxWidth: '480px', margin: isTablet ? '0 auto' : undefined }}>
+      <div aria-label={`${count.toLowerCase() || 'drinks'}; ${out.length ? `86'd: ${out.join(', ').toLowerCase()}` : 'nothing 86’d'}`} role="img"
+        style={{ background: palette.board, borderRadius: '10px', padding: '14px 12px', boxShadow: '0 12px 32px rgba(0,0,0,0.35)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <FlapRow text={count} width={W} fluid palette={palette} tint={(i) => (i < digits ? palette.brass : undefined)} />
+        <div style={{ height: '1px', background: '#2a2a2a', margin: '4px 2px' }} />
+        {rows.map((r, i) => (
+          <FlapRow key={r} text={r} width={W} fluid startDelay={200 + i * 120} palette={palette}
+            tint={(c) => (shown.length && !r.startsWith('+') && c >= W - 2 ? ON_GREEN.red : shown.length ? undefined : palette.brass)} />
+        ))}
+      </div>
       {st && (
-        <>
-          <StatRow label="first order" value={st.firstOrder ? md(st.firstOrder) : '—'} palette={palette} />
-          <StatRow label="busiest night" value={st.busiest ? `${md(st.busiest.day)} · ${st.busiest.drinks}` : '—'} palette={palette} />
-          <StatRow label="favorite drink" value={st.favorite ? `${st.favorite.drink.toLowerCase()} · ${st.favorite.count}×` : '—'} palette={palette} />
-          <StatRow label="hot · iced · cocktails" value={`${st.hot} · ${st.iced} · ${st.cocktails}`} palette={palette} />
-          <StatRow label="milk preference" value={Object.entries(st.milks).map(([k, v]) => `${k} ${v}×`).join(' · ') || '—'} palette={palette} />
-          <StatRow label="kisses received" value={`${st.kisses} ♡`} palette={palette} />
-        </>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px 12px', padding: '18px 6px 4px' }}>
+          {kv.map(([k, v]) => (
+            <div key={k} style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: '12px', color: ON_GREEN.dim }}>{k}</span>
+              <span style={{ fontFamily: "'Fraunces', serif", fontSize: '16px', color: palette.cream, overflowWrap: 'anywhere' }}>{v}</span>
+            </div>
+          ))}
+        </div>
       )}
-    </div>
-  );
-}
-
-function StatRow({ label, value, palette }: { label: string; value: string; palette: any }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '16px 0', borderBottom: `1px solid ${palette.bg}22` }}>
-      <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.2em', color: palette.surface, opacity: 0.7, textTransform: 'uppercase' }}>{label}</span>
-      <span style={{ fontFamily: "'Fraunces', serif", fontSize: '16px', color: palette.bg, fontWeight: 400 }}>{value}</span>
     </div>
   );
 }
@@ -857,54 +897,58 @@ function SettingsBody({ outOfStock, onToggle, batches, onLogBatch, palette }: {
   batches: Record<string, string>; onLogBatch: (syrupId: string) => void; palette: any;
 }) {
   const today = localToday();
+  const sub = (t: string) => <p style={{ fontSize: '12.5px', color: ON_GREEN.dim, margin: '12px 2px 8px' }}>{t}</p>;
   return (
-    <div style={{ padding: '32px 20px 20px', color: palette.bg }}>
-      <h2 style={{ fontFamily: "'Fraunces', serif", fontWeight: 300, fontSize: '26px', margin: '0 0 6px', letterSpacing: '-0.02em' }}>what&apos;s 86&apos;d today?</h2>
-      <p style={{ fontSize: '12px', color: palette.surface, opacity: 0.7, fontStyle: 'italic', margin: '0 0 24px' }}>tap to hide from the menu</p>
-      <Group label="coffee" palette={palette}>
-        {DRINKS.map((d) => <Toggle key={d.name} label={d.name.toLowerCase()} active={outOfStock.drinks.includes(d.name)} onClick={() => onToggle('drinks', d.name)} palette={palette} />)}
-      </Group>
-      <Group label="cocktails" palette={palette}>
-        {COCKTAILS.map((c) => <Toggle key={c.name} label={c.name.toLowerCase()} active={outOfStock.drinks.includes(c.name)} onClick={() => onToggle('drinks', c.name)} palette={palette} />)}
-      </Group>
-      <Group label="milks" palette={palette}>
-        {MILKS.map((m) => <Toggle key={m.id} label={m.label} active={outOfStock.milks.includes(m.id)} onClick={() => onToggle('milks', m.id)} palette={palette} />)}
-      </Group>
-      <Group label="syrups" palette={palette}>
-        {SYRUPS.map((s) => <Toggle key={s.id} label={s.label} active={outOfStock.syrups.includes(s.id)} onClick={() => onToggle('syrups', s.id)} palette={palette} />)}
-      </Group>
-      <Group label="syrup batches" palette={palette}>
+    <div style={{ padding: '28px 20px 20px', maxWidth: '480px', margin: '0 auto' }}>
+      <Heading note="tap to take it off her menu">86 something</Heading>
+      {sub('coffee')}
+      <Chips>{DRINKS.map((d) => <Chip key={d.name} label={d.name.toLowerCase()} out={outOfStock.drinks.includes(d.name)} onClick={() => onToggle('drinks', d.name)} palette={palette} />)}</Chips>
+      {sub('cocktails')}
+      <Chips>{COCKTAILS.map((c) => <Chip key={c.name} label={c.name.toLowerCase()} out={outOfStock.drinks.includes(c.name)} onClick={() => onToggle('drinks', c.name)} palette={palette} />)}</Chips>
+      {sub('milk')}
+      <Chips>{MILKS.map((m) => <Chip key={m.id} label={m.label} out={outOfStock.milks.includes(m.id)} onClick={() => onToggle('milks', m.id)} palette={palette} />)}</Chips>
+
+      <div style={{ height: '28px' }} />
+      <Heading note="tap a name to 86 it">syrups</Heading>
+      <div style={{ borderRadius: '14px', overflow: 'hidden', marginBottom: '28px' }}>
         {SYRUPS.map((s) => (
           <BatchRow
             key={s.id}
             label={s.label}
             madeOn={batches[s.id]}
             daysLeft={batches[s.id] ? syrupDaysLeft(batches[s.id], s.shelfDays, today) : null}
+            out={outOfStock.syrups.includes(s.id)}
+            onToggle={() => onToggle('syrups', s.id)}
             onLog={() => onLogBatch(s.id)}
             palette={palette}
           />
         ))}
-      </Group>
+      </div>
       <MorningsCard palette={palette} />
       <AlertsToggle palette={palette} />
     </div>
   );
 }
 
-function Group({ label, palette, children }: { label: string; palette: any; children: React.ReactNode }) {
+function Group({ label, children }: { label: string; palette?: any; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: '24px' }}>
-      <p style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.2em', color: palette.surface, opacity: 0.6, textTransform: 'uppercase', margin: '0 0 8px' }}>{label}</p>
+      <Heading>{label}</Heading>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>{children}</div>
     </div>
   );
 }
 
-function Toggle({ label, active, onClick, palette }: { label: string; active: boolean; onClick: () => void; palette: any }) {
+function Chips({ children }: { children: React.ReactNode }) {
+  return <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>{children}</div>;
+}
+
+/** One drink or milk: tap to 86 it (red, struck through), tap again to bring it back. */
+function Chip({ label, out, onClick, palette }: { label: string; out: boolean; onClick: () => void; palette: any }) {
   return (
-    <button onClick={onClick} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 14px', background: active ? palette.accent + '11' : '#fff', border: `1px solid ${active ? palette.accent : palette.bg + '22'}`, borderRadius: '2px', color: active ? palette.accent : palette.bg, fontFamily: "'Manrope', sans-serif", fontSize: '13px', cursor: 'pointer', textAlign: 'left', textDecoration: active ? 'line-through' : 'none' }}>
-      <span>{label}</span>
-      <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase' }}>{active ? "86'd" : 'available'}</span>
+    <button onClick={onClick} aria-pressed={out} aria-label={`${label}${out ? ', 86’d' : ''}`}
+      style={{ minHeight: '40px', padding: '0 14px', borderRadius: '20px', border: `1px solid ${out ? ON_GREEN.red : `${palette.brass}55`}`, background: out ? 'rgba(240,160,147,0.12)' : 'transparent', color: out ? ON_GREEN.red : palette.cream, fontFamily: "'Manrope', sans-serif", fontSize: '13.5px', textDecoration: out ? 'line-through' : 'none', cursor: 'pointer' }}>
+      {label}
     </button>
   );
 }
@@ -918,10 +962,11 @@ function localToday(): string {
 const shortDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toLowerCase();
 
-// One row per syrup: when the batch was made, how long it has left, and a
-// tap to log a fresh one today. The 9am reminder reads the same dates.
-function BatchRow({ label, madeOn, daysLeft, onLog, palette }: {
-  label: string; madeOn?: string; daysLeft: number | null; onLog: () => void; palette: any;
+// One row per syrup: when the batch was made and how long it has left (the
+// 9am reminder reads the same dates). The name 86s it; "new batch" twice
+// logs one made today, which also puts it back on her menu.
+function BatchRow({ label, madeOn, daysLeft, out, onToggle, onLog, palette }: {
+  label: string; madeOn?: string; daysLeft: number | null; out: boolean; onToggle: () => void; onLog: () => void; palette: any;
 }) {
   const [confirming, setConfirming] = useState(false);
   const urgent = daysLeft !== null && daysLeft <= 1;
@@ -932,20 +977,20 @@ function BatchRow({ label, madeOn, daysLeft, onLog, palette }: {
     : daysLeft === 1 ? 'expires tomorrow'
     : `${daysLeft} days left`;
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '9px 10px 9px 14px', background: urgent ? palette.accent + '11' : '#fff', border: `1px solid ${urgent ? palette.accent : palette.bg + '22'}`, borderRadius: '2px' }}>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: '13px', color: palette.bg }}>{label}</div>
-        <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.12em', textTransform: 'uppercase', color: urgent ? palette.accent : palette.surface, opacity: urgent ? 1 : 0.6, marginTop: '3px' }}>
-          {madeOn ? `made ${shortDate(madeOn)} · ` : ''}{status}
-        </div>
-      </div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '6px 10px 6px 14px', minHeight: '58px', background: palette.cream, borderBottom: `1px solid ${palette.bg}14`, color: palette.bg }}>
+      <button onClick={onToggle} aria-pressed={out} style={{ all: 'unset', cursor: 'pointer', minWidth: 0, flex: 1, padding: '6px 0' }}>
+        <span style={{ display: 'block', fontSize: '14px', textDecoration: out ? 'line-through' : 'none', opacity: out ? 0.5 : 1 }}>{label}</span>
+        <span style={{ display: 'block', fontSize: '12px', marginTop: '2px', color: out ? palette.accent : urgent ? palette.accent : `${palette.bg}99`, fontWeight: urgent || out ? 600 : 400 }}>
+          {out ? '86’d · ' : ''}{madeOn ? `made ${shortDate(madeOn)} · ` : ''}{status}
+        </span>
+      </button>
       <button
         onClick={() => {
           if (!confirming) { setConfirming(true); setTimeout(() => setConfirming(false), 2500); return; }
           setConfirming(false);
           onLog();
         }}
-        style={{ flexShrink: 0, background: confirming ? palette.bg : 'transparent', color: confirming ? palette.cream : palette.bg, border: `1px solid ${palette.bg}55`, borderRadius: '2px', padding: '7px 10px', fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase', cursor: 'pointer', whiteSpace: 'nowrap' }}
+        style={{ flexShrink: 0, minHeight: '40px', background: confirming ? palette.bg : 'transparent', color: confirming ? palette.cream : palette.bg, border: `1px solid ${palette.bg}40`, borderRadius: '20px', padding: '0 14px', fontFamily: "'Geist Mono', monospace", fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}
       >
         {confirming ? 'made today?' : 'new batch'}
       </button>
@@ -988,12 +1033,12 @@ function AlertsToggle({ palette }: { palette: any }) {
       <button
         onClick={toggle}
         disabled={busy || status === 'unsupported' || status === 'denied'}
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 14px', background: on ? palette.bg : '#fff', border: `1px solid ${on ? palette.bg : palette.bg + '22'}`, borderRadius: '2px', color: on ? palette.cream : palette.bg, fontFamily: "'Manrope', sans-serif", fontSize: '13px', cursor: 'pointer', textAlign: 'left', opacity: busy ? 0.6 : 1 }}
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 14px', minHeight: '52px', background: palette.cream, border: 'none', borderRadius: '14px', color: palette.bg, fontFamily: "'Manrope', sans-serif", fontSize: '14px', cursor: 'pointer', textAlign: 'left', opacity: busy ? 0.6 : 1 }}
       >
         <span>order alerts on this phone</span>
-        <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase', color: on ? palette.brass : palette.bg }}>{on ? 'on' : 'off'}</span>
+        <span aria-hidden style={{ position: 'relative', width: '42px', height: '25px', borderRadius: '13px', background: on ? '#7B9F8C' : `${palette.bg}33`, flexShrink: 0 }}><span style={{ position: 'absolute', top: '3px', left: on ? '20px' : '3px', width: '19px', height: '19px', borderRadius: '50%', background: '#fff', transition: 'left 150ms ease' }} /></span>
       </button>
-      <p style={{ fontSize: '12px', color: error ? palette.accent : palette.surface, opacity: error ? 1 : 0.7, fontStyle: 'italic', margin: '2px 0 0' }}>{error || note}</p>
+      <p style={{ fontSize: '12.5px', color: error ? ON_GREEN.red : ON_GREEN.dim, margin: '4px 2px 0' }}>{error || note}</p>
     </Group>
   );
 }

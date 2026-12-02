@@ -25,6 +25,7 @@ export function FlapTile({
   jp = false,
   tileSize = 'sm',
   fluid = false,
+  color,
 }: {
   char: string;
   delay?: number;
@@ -33,6 +34,8 @@ export function FlapTile({
   tileSize?: TileSize;
   /** Let the tile shrink/grow to share the row's width (phone boards). */
   fluid?: boolean;
+  /** Letter color, when it isn't the board's usual cream. */
+  color?: string;
 }) {
   const [display, setDisplay] = useState(' ');
   const target = jp ? char || ' ' : (char || ' ').toUpperCase();
@@ -68,7 +71,7 @@ export function FlapTile({
         // rows spill past the board. Make the flexing explicit instead.
         ...(fluid ? { flex: '1 1 0', minWidth: 0, maxWidth: `${dims.w}px` } : { flexShrink: 0 }),
         background: palette.surface,
-        color: palette.tileText,
+        color: color ?? palette.tileText,
         fontFamily: jp
           ? "'Noto Serif JP', serif"
           : "'Geist Mono', 'JetBrains Mono', ui-monospace, monospace",
@@ -107,6 +110,7 @@ export function FlapRow({
   refreshKey = 0,
   tileSize = 'sm',
   fluid = false,
+  tint,
 }: {
   text: string;
   width?: number;
@@ -117,6 +121,8 @@ export function FlapRow({
   tileSize?: TileSize;
   /** Row fills its container and tiles share the width evenly (phone boards). */
   fluid?: boolean;
+  /** Per-tile letter color by index (the barista board's brass count, red 86). */
+  tint?: (i: number) => string | undefined;
 }) {
   const padded = (text || '').padEnd(width, ' ').slice(0, width);
   const chars = jp ? Array.from(padded) : padded.split('');
@@ -138,6 +144,7 @@ export function FlapRow({
           jp={jp}
           tileSize={tileSize}
           fluid={fluid}
+          color={tint?.(i)}
         />
       ))}
     </div>

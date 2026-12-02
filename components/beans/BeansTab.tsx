@@ -19,7 +19,7 @@ import {
 import { useBeans } from './useBeans';
 import { NextBagCard } from './NextBag';
 import { daysFrom } from '@/lib/supply';
-import { Btn, Card, Label, Note, P, Pill, RecipeTiles, SERIF, mono } from './ui';
+import { Btn, Card, Label, Note, ON_GREEN_BTN, ON_GREEN_LINE, P, Pill, RecipeTiles, SERIF, mono } from './ui';
 
 const TASTE_DOT: Record<string, string> = { sour: '#A84438', balanced: '#7B9F8C', bitter: '#8A6D3B' };
 
@@ -39,8 +39,8 @@ export function BeansTab() {
   if (!data) {
     return (
       <div style={{ padding: '20px' }}>
-        <p style={mono({ color: P.bg, opacity: 0.6 })}>{error ? 'couldn’t load the beans' : 'loading the beans…'}</p>
-        {error && <div style={{ marginTop: '12px' }}><Btn line onClick={reload}>try again</Btn></div>}
+        <p style={mono({ color: P.cream, opacity: 0.6 })}>{error ? 'couldn’t load the beans' : 'loading the beans…'}</p>
+        {error && <div style={{ marginTop: '12px' }}><Btn line style={ON_GREEN_LINE} onClick={reload}>try again</Btn></div>}
       </div>
     );
   }
@@ -50,11 +50,11 @@ export function BeansTab() {
   if (!bag) {
     return (
       <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ padding: '44px 20px', textAlign: 'center', border: `1px dashed ${P.bg}33`, borderRadius: '14px' }}>
-          <p style={{ fontFamily: SERIF, fontSize: '22px', fontWeight: 300, margin: 0, color: P.bg }}>no bag in the hopper.</p>
-          <p style={{ fontSize: '13px', opacity: 0.6, margin: '8px 0 0', fontStyle: 'italic', color: P.bg }}>add the one you&apos;re pulling from, then every shot lands on it</p>
+        <div style={{ padding: '44px 20px', textAlign: 'center', border: `1px dashed ${P.brass}55`, borderRadius: '14px' }}>
+          <p style={{ fontFamily: SERIF, fontSize: '24px', fontWeight: 300, margin: 0, color: P.cream }}>no bag in the hopper.</p>
+          <p style={{ fontSize: '13px', opacity: 0.65, margin: '8px 0 0', fontStyle: 'italic', color: P.cream }}>add the one you&apos;re pulling from, then every shot lands on it</p>
         </div>
-        <Btn onClick={() => router.push('/barista/bean')}>add the bag</Btn>
+        <Btn style={ON_GREEN_BTN} onClick={() => router.push('/barista/bean')}>add the bag</Btn>
         <NextBagCard roos={roos} hopper={null} bags={bags} doubles={null} shotsOnBag={0} />
       </div>
     );
@@ -128,8 +128,8 @@ export function BeansTab() {
   };
   const logButtons = (label: string, inCard: boolean) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: inCard ? '12px' : 0 }}>
-      <Btn onClick={() => router.push('/barista/shot')}>{label}</Btn>
-      {lastShot && <Btn line disabled={busy} onClick={sameAsLast}>pulled one, same as last</Btn>}
+      <Btn style={inCard ? undefined : ON_GREEN_BTN} onClick={() => router.push('/barista/shot')}>{label}</Btn>
+      {lastShot && <Btn line style={inCard ? undefined : ON_GREEN_LINE} disabled={busy} onClick={sameAsLast}>pulled one, same as last</Btn>}
     </div>
   );
 
@@ -251,7 +251,7 @@ export function BeansTab() {
         </Card>
       )}
 
-      <Btn line onClick={() => router.push('/barista/bean')}>new bag</Btn>
+      <Btn line style={ON_GREEN_LINE} onClick={() => router.push('/barista/bean')}>new bag</Btn>
     </div>
   );
 }

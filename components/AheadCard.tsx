@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { MILKS, type Order } from '@/lib/menu';
+import { Heading, ON_GREEN } from '@/components/HubParts';
 import { MORNINGS_DEFAULT, fmtClock, fmtWeekday, plan, type Mornings } from '@/lib/ahead';
 
 const MONO = "'Geist Mono', monospace";
@@ -30,8 +31,8 @@ export function AheadSection({ orders, palette, onOrder }: { orders: Order[]; pa
   }, []);
   if (orders.length === 0) return null;
   return (
-    <div style={{ padding: '20px 20px 0' }}>
-      <p style={{ fontFamily: MONO, fontSize: '10px', letterSpacing: '0.2em', color: palette.surface, opacity: 0.6, textTransform: 'uppercase', margin: '0 0 12px' }}>for the morning</p>
+    <div style={{ padding: '16px 20px 4px' }}>
+      <Heading note={`${orders.length} waiting`}>for the morning</Heading>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {orders.map((o) => <AheadCard key={o.id} order={o} mornings={mornings} now={now} palette={palette} onOrder={onOrder} />)}
       </div>
@@ -79,7 +80,10 @@ function AheadCard({ order, mornings, now, palette, onOrder }: { order: Order; m
   });
 
   return (
-    <div style={{ background: '#fff', border: `0.5px solid ${palette.bg}11`, borderLeft: `3px solid ${seen ? palette.brass : palette.accent}`, borderRadius: '16px', padding: '14px 16px', color: palette.bg }}>
+    <div style={{ background: palette.cream, borderLeft: `4px solid ${seen ? palette.brass : palette.accent}`, borderRadius: '8px', padding: '14px 18px', color: palette.bg, position: 'relative', overflow: 'hidden' }}>
+      {/* ticket notches, as on the queue */}
+      <span aria-hidden style={{ position: 'absolute', top: '50%', left: '-7px', width: '14px', height: '14px', marginTop: '-7px', borderRadius: '50%', background: palette.bg }} />
+      <span aria-hidden style={{ position: 'absolute', top: '50%', right: '-7px', width: '14px', height: '14px', marginTop: '-7px', borderRadius: '50%', background: palette.bg }} />
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px 8px' }}>
         <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 300, fontSize: '22px', minWidth: 0 }}>{order.drink.toLowerCase()}</span>
         <span style={{ fontFamily: MONO, fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap', padding: '4px 9px', borderRadius: '20px', background: p.late > 0 ? `${palette.accent}22` : `${palette.brass}33`, color: p.late > 0 ? palette.accent : '#6E5530' }}>
@@ -136,7 +140,7 @@ export function MorningsCard({ palette }: { palette: any }) {
     fetch('/api/mornings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) })
       .then((r) => r.json()).then((d) => d.mornings && setM(d.mornings)).catch(() => {});
   };
-  const row = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '8px 14px', minHeight: '52px', background: '#fff', border: `1px solid ${palette.bg}22`, borderRadius: '2px', color: palette.bg, fontFamily: "'Manrope', sans-serif", fontSize: '13px' };
+  const row = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '8px 14px', minHeight: '52px', background: palette.cream, border: 'none', borderBottom: `1px solid ${palette.bg}14`, borderRadius: 0, color: palette.bg, fontFamily: "'Manrope', sans-serif", fontSize: '13px' };
   const input = { width: '132px', minHeight: '36px', border: `1px solid ${palette.bg}33`, borderRadius: '8px', padding: '0 8px', fontFamily: MONO, fontSize: '16px', color: palette.bg, background: '#fff', textAlign: 'center' as const };
   const small = { display: 'block', fontSize: '11px', color: `${palette.bg}88`, marginTop: '1px' };
   const time = (label: string, key: 'upWeekday' | 'upWeekend') => (
@@ -151,12 +155,12 @@ export function MorningsCard({ palette }: { palette: any }) {
     </label>
   );
   return (
-    <div style={{ marginBottom: '24px' }}>
-      <p style={{ fontFamily: MONO, fontSize: '10px', letterSpacing: '0.2em', color: palette.surface, opacity: 0.6, textTransform: 'uppercase', margin: '0 0 8px' }}>mornings · order ahead</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <button onClick={() => save({ on: !m.on })} style={{ ...row, cursor: 'pointer', textAlign: 'left', borderColor: m.on ? `${palette.bg}22` : palette.accent, color: m.on ? palette.bg : palette.accent, background: m.on ? '#fff' : `${palette.accent}11` }}>
+    <div style={{ marginBottom: '28px' }}>
+      <Heading note="order ahead">mornings</Heading>
+      <div style={{ display: 'flex', flexDirection: 'column', borderRadius: '14px', overflow: 'hidden' }}>
+        <button onClick={() => save({ on: !m.on })} style={{ ...row, width: '100%', cursor: 'pointer', textAlign: 'left', color: m.on ? palette.bg : palette.accent }}>
           <span>orders for the morning</span>
-          <span style={{ fontFamily: MONO, fontSize: '9px', letterSpacing: '0.15em', textTransform: 'uppercase' }}>{m.on ? 'taking them' : 'off'}</span>
+          <span style={{ fontFamily: MONO, fontSize: '12px', fontWeight: 600 }}>{m.on ? 'taking them' : 'off'}</span>
         </button>
         {time('up by, weekdays', 'upWeekday')}
         {time('up by, weekends', 'upWeekend')}
@@ -164,7 +168,7 @@ export function MorningsCard({ palette }: { palette: any }) {
         {minutes('shot only', 'espresso, americano, iced', 'shot')}
         {minutes('with steamed milk', 'cortado, flat white, cappuccino, latte', 'milk')}
       </div>
-      <p style={{ fontSize: '12px', color: `${palette.bg}88`, margin: '8px 2px 0', lineHeight: 1.45 }}>
+      <p style={{ fontSize: '12.5px', color: ON_GREEN.dim, margin: '10px 2px 0', lineHeight: 1.5 }}>
         The earliest time offered without a warning is up by + warm-up + the drink. Earlier picks are allowed; the card then shows when you&apos;d need to be up.
       </p>
     </div>
