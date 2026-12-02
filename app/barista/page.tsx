@@ -728,66 +728,74 @@ function QueueBody({ active, palette, onPick, onReady, onDelete, onClearAll }: {
             >
               {/* drink-color accent bar */}
               <div style={{ width: '6px', flexShrink: 0, background: getDrinkColor(order.drink) }} />
-              {/* card content — tap opens the recipe */}
-              <button
-                onClick={() => onPick(order.id)}
-                style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', padding: '18px 8px 18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: palette.bg, fontFamily: "'Manrope', sans-serif" }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <p style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: '24px', fontWeight: 300, color: palette.bg, lineHeight: 1.1 }}>
-                    {order.drink.toLowerCase()}
-                    {order.category === 'bar' && order.quantity && order.quantity > 1 && (
-                      <span style={{ color: getDrinkColor(order.drink), marginLeft: '8px', fontSize: '20px', opacity: 0.9 }}>×{order.quantity}</span>
-                    )}
-                  </p>
-                  <p style={{ margin: '5px 0 0', fontSize: '12px', color: palette.bg, opacity: 0.5, letterSpacing: '0.01em' }}>
-                    <span style={{ fontWeight: 600, opacity: 0.8 }}>{order.customer}</span>
-                    {' · '}
-                    {order.category === 'bar' ? (
-                      <>{order.strength || 'standard'}{order.spirit && ` · ${order.spirit}`}</>
-                    ) : (
-                      <>{order.temp}{order.milk && ` · ${order.milk}`}{order.syrups?.length > 0 && ` · ${order.syrups.join(', ')}`}{cafeExtras(order)}</>
-                    )}
-                  </p>
-                  {/* The note rides on the card: the ✓ and the swipe finish a
-                      drink without opening it, so the note has to be seen here */}
-                  {order.notes?.trim() && (
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                <div style={{ display: 'flex', minWidth: 0 }}>
+                  {/* card content — tap opens the recipe */}
+                  <button
+                    onClick={() => onPick(order.id)}
+                    style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', padding: order.notes?.trim() ? '18px 8px 8px 20px' : '18px 8px 18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: palette.bg, fontFamily: "'Manrope', sans-serif" }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: '24px', fontWeight: 300, color: palette.bg, lineHeight: 1.1 }}>
+                        {order.drink.toLowerCase()}
+                        {order.category === 'bar' && order.quantity && order.quantity > 1 && (
+                          <span style={{ color: getDrinkColor(order.drink), marginLeft: '8px', fontSize: '20px', opacity: 0.9 }}>×{order.quantity}</span>
+                        )}
+                      </p>
+                      <p style={{ margin: '5px 0 0', fontSize: '12px', color: palette.bg, opacity: 0.5, letterSpacing: '0.01em' }}>
+                        <span style={{ fontWeight: 600, opacity: 0.8 }}>{order.customer}</span>
+                        {' · '}
+                        {order.category === 'bar' ? (
+                          <>{order.strength || 'standard'}{order.spirit && ` · ${order.spirit}`}</>
+                        ) : (
+                          <>{order.temp}{order.milk && ` · ${order.milk}`}{order.syrups?.length > 0 && ` · ${order.syrups.join(', ')}`}{cafeExtras(order)}</>
+                        )}
+                      </p>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: '12px' }}>
+                      <span style={{
+                        background: order.status === 'received' ? `${getDrinkColor(order.drink)}22` : `${palette.brass}22`,
+                        color: order.status === 'received' ? getDrinkColor(order.drink) : palette.brass,
+                        fontFamily: "'Geist Mono', monospace",
+                        fontSize: '9px', padding: '4px 10px',
+                        letterSpacing: '0.12em', textTransform: 'uppercase',
+                        borderRadius: '20px', fontWeight: 600,
+                        display: 'inline-block',
+                      }}>
+                        {order.status === 'received' ? '● new' : (order.status === 'brewing' && order.category === 'bar' ? '● mixing' : order.status)}
+                      </span>
+                      <p style={{ margin: '5px 0 0', fontSize: '10px', color: palette.bg, opacity: 0.4, fontFamily: "'Geist Mono', monospace" }}>
+                        {timeAgo(order.queued_at ?? order.created_at)}
+                      </p>
+                    </div>
+                  </button>
+                  {/* one tap to ready, for when swiping is awkward */}
+                  <button
+                    onClick={() => onReady(order.id)}
+                    aria-label={`mark ${order.drink.toLowerCase()} ready`}
+                    style={{ flexShrink: 0, alignSelf: 'center', width: '48px', height: '48px', margin: '0 12px 0 4px', borderRadius: '50%', border: `1px solid ${palette.bg}33`, background: 'transparent', color: palette.bg, fontSize: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    ✓
+                  </button>
+                </div>
+                {/* The note rides on the card: the ✓ and the swipe finish a
+                    drink without opening it, so the note has to be seen here.
+                    Its own full-width row, up to three lines; the right padding
+                    keeps the italic's last glyph from being clipped. */}
+                {order.notes?.trim() && (
+                  <div onClick={() => onPick(order.id)} style={{ padding: '0 16px 16px 20px', cursor: 'pointer' }}>
                     <p style={{
-                      margin: '7px 0 0', padding: '5px 9px', borderRadius: '7px', background: `${palette.brass}33`,
+                      margin: 0, padding: '5px 9px', borderRadius: '7px', background: `${palette.brass}33`,
                       fontFamily: "'Fraunces', serif", fontStyle: 'italic', fontSize: '13.5px', lineHeight: 1.35, color: palette.bg,
                       display: 'inline-block', maxWidth: '100%', boxSizing: 'border-box',
                     }}>
-                      <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>
+                      <span style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', paddingRight: '0.15em' }}>
                         &ldquo;{order.notes.trim()}&rdquo;
                       </span>
                     </p>
-                  )}
-                </div>
-                <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: '12px' }}>
-                  <span style={{
-                    background: order.status === 'received' ? `${getDrinkColor(order.drink)}22` : `${palette.brass}22`,
-                    color: order.status === 'received' ? getDrinkColor(order.drink) : palette.brass,
-                    fontFamily: "'Geist Mono', monospace",
-                    fontSize: '9px', padding: '4px 10px',
-                    letterSpacing: '0.12em', textTransform: 'uppercase',
-                    borderRadius: '20px', fontWeight: 600,
-                    display: 'inline-block',
-                  }}>
-                    {order.status === 'received' ? '● new' : (order.status === 'brewing' && order.category === 'bar' ? '● mixing' : order.status)}
-                  </span>
-                  <p style={{ margin: '5px 0 0', fontSize: '10px', color: palette.bg, opacity: 0.4, fontFamily: "'Geist Mono', monospace" }}>
-                    {timeAgo(order.queued_at ?? order.created_at)}
-                  </p>
-                </div>
-              </button>
-              {/* one tap to ready, for when swiping is awkward */}
-              <button
-                onClick={() => onReady(order.id)}
-                aria-label={`mark ${order.drink.toLowerCase()} ready`}
-                style={{ flexShrink: 0, alignSelf: 'center', width: '48px', height: '48px', margin: '0 12px 0 4px', borderRadius: '50%', border: `1px solid ${palette.bg}33`, background: 'transparent', color: palette.bg, fontSize: '18px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                ✓
-              </button>
+                  </div>
+                )}
+              </div>
             </div>
           </SwipeRow>
         ))}

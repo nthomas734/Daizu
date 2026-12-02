@@ -80,8 +80,8 @@ function AheadCard({ order, mornings, now, palette, onOrder }: { order: Order; m
 
   return (
     <div style={{ background: '#fff', border: `0.5px solid ${palette.bg}11`, borderLeft: `3px solid ${seen ? palette.brass : palette.accent}`, borderRadius: '16px', padding: '14px 16px', color: palette.bg }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
-        <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 300, fontSize: '22px' }}>{order.drink.toLowerCase()}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px 8px' }}>
+        <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 300, fontSize: '22px', minWidth: 0 }}>{order.drink.toLowerCase()}</span>
         <span style={{ fontFamily: MONO, fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap', padding: '4px 9px', borderRadius: '20px', background: p.late > 0 ? `${palette.accent}22` : `${palette.brass}33`, color: p.late > 0 ? palette.accent : '#6E5530' }}>
           {morning ? `ready ${fmtClock(p.ready)}` : `${fmtWeekday(p.want).toLowerCase()} ${fmtClock(p.want)}`}
         </span>
