@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { RegisterSW } from '@/components/RegisterSW';
 import { UpdateBanner } from '@/components/UpdateBanner';
+import { DevDataToggle } from '@/dev/DevDataToggle';
 
 export const metadata: Metadata = {
   title: 'daizu · 大豆',
@@ -36,7 +37,7 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:..."
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Geist+Mono:wght@400;600;700&family=Manrope:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap"
         />
         <link rel="apple-touch-icon" href="/icon-180.png" />
       </head>
@@ -69,6 +70,8 @@ export default function RootLayout({
         <RegisterSW />
         <UpdateBanner />
         {children}
+        {/* DEV ONLY: break-ui fixtures switch (dev/fixtures.ts) */}
+        {process.env.NODE_ENV !== 'production' && <DevDataToggle />}
       </body>
     </html>
   );
