@@ -3,12 +3,16 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { sendPushover } from '@/lib/pushover';
 import { sendToRole } from '@/lib/push-server';
 import { askPush, readMornings } from '@/lib/ahead-server';
+import { devData, devOrders } from '@/dev/fixtures';
 
 export const runtime = 'nodejs';
 
 // GET — fetch recent orders (last 24h). The barista hub filters this for
 // the queue view; the customer's confirm screen pulls a single order by id.
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // DEV ONLY: ?data=worst etc. (dev/fixtures.ts); null in production
+  const dev = devData(req);
+  if (dev) return NextResponse.json({ orders: devOrders(dev) });
   const sb = supabaseAdmin();
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 

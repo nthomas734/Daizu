@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { RegisterSW } from '@/components/RegisterSW';
 import { UpdateBanner } from '@/components/UpdateBanner';
+import { DevDataToggle } from '@/dev/DevDataToggle';
 
 export const metadata: Metadata = {
   title: 'daizu · 大豆',
@@ -69,6 +70,8 @@ export default function RootLayout({
         <RegisterSW />
         <UpdateBanner />
         {children}
+        {/* DEV ONLY: break-ui fixtures switch (dev/fixtures.ts) */}
+        {process.env.NODE_ENV !== 'production' && <DevDataToggle />}
       </body>
     </html>
   );
