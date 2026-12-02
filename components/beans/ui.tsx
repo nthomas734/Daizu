@@ -32,7 +32,7 @@ export function Card({ children, style }: { children: ReactNode; style?: CSSProp
 export function Label({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-      <span style={mono({ color: DARK_BRASS })}>{children}</span>
+      <span style={mono({ color: DARK_BRASS, minWidth: 0 })}>{children}</span>
       {right}
     </div>
   );
@@ -40,7 +40,7 @@ export function Label({ children, right }: { children: ReactNode; right?: ReactN
 
 export function Pill({ children, tone = 'sage' }: { children: ReactNode; tone?: 'sage' | 'brass' }) {
   const c = tone === 'sage' ? { background: '#7B9F8C33', color: '#2F5A47' } : { background: '#C8A97E33', color: '#6E5530' };
-  return <span style={{ ...mono({ fontWeight: 600, letterSpacing: '0.1em' }), ...c, padding: '4px 10px', borderRadius: '20px', display: 'inline-block' }}>{children}</span>;
+  return <span style={{ ...mono({ fontWeight: 600, letterSpacing: '0.1em' }), ...c, padding: '4px 10px', borderRadius: '20px', display: 'inline-block', whiteSpace: 'nowrap', flexShrink: 0 }}>{children}</span>;
 }
 
 /**

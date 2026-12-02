@@ -66,7 +66,6 @@ export function BeansTab() {
   const doubles = doublesLeft(bag, shots);
   const next = parseNext(bag.next_step);
   const notes = beforeYouPull(bag, shots);
-  const handCount = shots.filter((s) => s.order_id == null).length;
   const past = recipe ? [] : pastRecipes(bag.name, bags, keyShots, bag.id).slice(0, 2);
   const roasted = bag.roast_date
     ? new Date(`${bag.roast_date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -154,7 +153,7 @@ export function BeansTab() {
 
       <Card>
         <button onClick={() => router.push(`/barista/bean?id=${bag.id}`)} style={{ all: 'unset', display: 'block', width: '100%', cursor: 'pointer' }}>
-          <Label right={<Pill tone={recipe ? 'sage' : 'brass'}>{recipe ? 'recipe saved' : `dialing in · ${handCount} shot${handCount === 1 ? '' : 's'}`}</Pill>}>in the hopper</Label>
+          <Label right={<Pill tone={recipe ? 'sage' : 'brass'}>{recipe ? 'recipe saved' : `dialing in · ${shots.length} shot${shots.length === 1 ? '' : 's'}`}</Pill>}>in the hopper</Label>
           <div style={{ fontFamily: SERIF, fontWeight: 300, fontSize: '26px', letterSpacing: '-0.02em', lineHeight: 1.05 }}>{bag.name.toLowerCase()}</div>
           <div style={{ color: `${P.bg}99`, marginTop: '4px', fontSize: '13px' }}>
             {[bag.roaster, roasted ? `roasted ${roasted}` : null, day != null ? `day ${day}` : null, `${bag.bag_grams}g`].filter(Boolean).join(' · ')}
@@ -165,8 +164,9 @@ export function BeansTab() {
           <i style={{ display: 'block', height: '100%', width: `${Math.min(100, (left / bag.bag_grams) * 100)}%`, background: P.brass }} />
         </div>
         <div style={{ color: `${P.bg}99`, marginTop: '4px', fontSize: '13px' }}>
-          {left > 0 ? `about ${doubles} double${doubles === 1 ? '' : 's'} left · ${left}g` : 'the bag should be empty'}
-          {thinLog && <>, <b style={{ fontWeight: 600, color: P.bg }}>if these {shots.length} are every shot</b></>}
+          {left > 0 && doubles > 0
+            ? <>about {doubles} double{doubles === 1 ? '' : 's'} left · {left}g{thinLog && <>, <b style={{ fontWeight: 600, color: P.bg }}>if these {shots.length} are every shot</b></>}</>
+            : <b style={{ fontWeight: 600, color: P.accent }}>about empty: time for the next bag{thinLog ? ', unless some shots went unlogged' : ''}</b>}
         </div>
       </Card>
 
@@ -230,9 +230,9 @@ export function BeansTab() {
                 <button
                   onClick={() => toggle(s.id)}
                   aria-expanded={isOpen}
-                  style={{ all: 'unset', boxSizing: 'border-box', width: '100%', display: 'grid', gridTemplateColumns: '52px 1fr auto', gap: '10px', alignItems: 'center', padding: '10px 0', minHeight: '44px', fontSize: '13px', fontVariantNumeric: 'tabular-nums', cursor: 'pointer' }}
+                  style={{ all: 'unset', boxSizing: 'border-box', width: '100%', display: 'grid', gridTemplateColumns: 'minmax(52px, auto) 1fr auto', gap: '10px', alignItems: 'center', padding: '10px 0', minHeight: '44px', fontSize: '13px', fontVariantNumeric: 'tabular-nums', cursor: 'pointer' }}
                 >
-                  <span style={mono({ color: `${P.bg}88`, letterSpacing: '0.08em' })}>{d != null ? `day ${d}` : `shot ${shots.length - i}`}</span>
+                  <span style={mono({ color: `${P.bg}88`, letterSpacing: '0.08em', whiteSpace: 'nowrap' })}>{d != null ? `day ${d}` : `shot ${shots.length - i}`}</span>
                   <span>{fmtGrind(s.grind)} · {fmtG(s.dose_g)} → {fmtG(s.yield_g)}{s.seconds != null ? ` · ${s.seconds}s` : ''}{s.is_recipe ? ' · recipe' : ''}</span>
                   {right}
                 </button>

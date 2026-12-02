@@ -711,8 +711,8 @@ function QueueBody({ active, palette, onPick, onReady, onDelete, onClearAll }: {
 
   return (
     <div style={{ padding: '20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-        <p style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.2em', color: palette.surface, opacity: 0.6, textTransform: 'uppercase', margin: 0 }}>swipe → ready · ← delete</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+        <p style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.12em', whiteSpace: 'nowrap', color: palette.surface, opacity: 0.6, textTransform: 'uppercase', margin: 0 }}>swipe → ready · ← delete</p>
         <button onClick={onClearAll} style={{ background: 'transparent', border: `1px solid ${palette.accent}66`, color: palette.accent, fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.15em', padding: '5px 12px', minHeight: '40px', borderRadius: '2px', textTransform: 'uppercase', cursor: 'pointer' }}>clear all</button>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

@@ -87,7 +87,7 @@ function AheadCard({ order, mornings, now, palette, onOrder }: { order: Order; m
         </span>
       </div>
       <div style={{ fontSize: '13px', color: `${palette.bg}99`, marginTop: '2px' }}>
-        {detail}{p.late > 0 ? ` · ${p.late} min late` : ''}
+        {detail}{p.late > 0 && <> · <span style={{ whiteSpace: 'nowrap' }}>{p.late} min late</span></>}
       </div>
       {order.notes?.trim() && (
         <p style={{ margin: '8px 0 0', fontFamily: "'Fraunces', serif", fontStyle: 'italic', fontSize: '13.5px', lineHeight: 1.35 }}>&ldquo;{order.notes.trim()}&rdquo;</p>
