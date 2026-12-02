@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { sendToRole } from '@/lib/push-server';
+import { devData, devOrders } from '@/dev/fixtures';
 
 export const runtime = 'nodejs';
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  // DEV ONLY: ?data=worst etc. (dev/fixtures.ts); null in production
+  const dev = devData(req);
+  if (dev) {
+    const o = devOrders(dev).find((x) => String(x.id) === id);
+    return o ? NextResponse.json({ order: o }) : NextResponse.json({ error: 'not_found' }, { status: 404 });
+  }
   const sb = supabaseAdmin();
   const { data, error } = await sb
     .from('daizu_orders')

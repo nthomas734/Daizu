@@ -1,9 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { devData, devStats } from '@/dev/fixtures';
 import { supabaseAdmin } from '@/lib/supabase';
 
 // GET — all-time numbers for the "more" tab. A drink counts as made once it
 // was marked ready; cancelled and still-open orders don't count.
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // DEV ONLY: ?data=worst etc. (dev/fixtures.ts); null in production
+  const dev = devData(req);
+  if (dev) return NextResponse.json(devStats(dev));
   const { data, error } = await supabaseAdmin()
     .from('daizu_orders')
     .select('drink, temp, milk, syrups, notes, status, category, quantity, created_at')

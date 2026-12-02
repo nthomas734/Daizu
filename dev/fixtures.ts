@@ -245,3 +245,18 @@ export function devBeans(mode: DevData): BeansPayload {
   };
   return { hopper: h, shots, bags: [h, old1, old2], keyShots, roos };
 }
+
+/** The more tab's numbers (GET /api/stats). Worst: five-digit count, long favorite. */
+export function devStats(mode: DevData) {
+  if (mode === 'empty') return { made: 0, firstOrder: null, busiest: null, favorite: null, hot: 0, iced: 0, cocktails: 0, milks: {}, kisses: 0 };
+  if (mode === 'one') return { made: 1, firstOrder: '2026-11-30', busiest: { day: '2026-11-30', drinks: 1 }, favorite: { drink: 'LATTE', count: 1 }, hot: 1, iced: 0, cocktails: 0, milks: { whole: 1 }, kisses: 1 };
+  if (mode === 'demo') return { made: 1284, firstOrder: '2025-04-02', busiest: { day: '2025-11-08', drinks: 11 }, favorite: { drink: 'LATTE', count: 412 }, hot: 702, iced: 118, cocktails: 464, milks: { whole: 380, oat: 211 }, kisses: 96 };
+  return { made: 18406, firstOrder: '2019-01-01', busiest: { day: '2025-12-31', drinks: 64 }, favorite: { drink: 'ESPRESSO MARTINI', count: 3112 }, hot: 9120, iced: 2210, cocktails: 7076, milks: { whole: 5012, oat: 3920 }, kisses: 12044 };
+}
+
+/** What's 86'd (GET /api/out-of-stock). Worst: more than the board shows. */
+export function devOutOfStock(mode: DevData) {
+  if (mode === 'empty' || mode === 'demo') return { drinks: mode === 'demo' ? ['ESPRESSO TINI'] : [], milks: mode === 'demo' ? ['oat'] : [], syrups: [] };
+  if (mode === 'one') return { drinks: [], milks: ['oat'], syrups: [] };
+  return { drinks: ['ESPRESSO TINI', 'FLAT WHITE', 'HOUSE HIGHBALL'], milks: ['oat'], syrups: ['raspberry', 'strawberry'] };
+}

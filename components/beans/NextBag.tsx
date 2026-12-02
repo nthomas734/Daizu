@@ -53,7 +53,8 @@ export function NextBagCard({ roos, hopper, bags, doubles, shotsOnBag }: {
   if (nb.stage !== 'delivered' && hopper && doubles != null) {
     const out = runsOutOn({ openedOn: hopper.opened_on, shotsOnBag, doublesLeft: doubles, today });
     const n = `about ${doubles} double${doubles === 1 ? '' : 's'} left`;
-    if (!out) supply = { text: n, short: false };
+    if (doubles <= 0) supply = { text: 'the hopper bag is about empty', short: true };
+    else if (!out) supply = { text: n, short: false };
     else if (out < nb.arriveFrom) supply = { text: `${n} · out around ${fmtDay(out)}, before it lands`, short: true };
     else supply = { text: `${n} · lasts to about ${fmtDay(out)}`, short: false };
   }

@@ -23,7 +23,7 @@ export const mono = (extra: CSSProperties = {}): CSSProperties => ({
 
 export function Card({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
-    <div style={{ background: '#fff', border: `1px solid ${P.bg}14`, borderRadius: '14px', padding: '14px', ...style }}>
+    <div style={{ background: '#fff', color: P.bg, border: `1px solid ${P.bg}14`, borderRadius: '14px', padding: '14px', ...style }}>
       {children}
     </div>
   );
@@ -32,7 +32,7 @@ export function Card({ children, style }: { children: ReactNode; style?: CSSProp
 export function Label({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-      <span style={mono({ color: DARK_BRASS })}>{children}</span>
+      <span style={mono({ color: DARK_BRASS, minWidth: 0 })}>{children}</span>
       {right}
     </div>
   );
@@ -40,7 +40,7 @@ export function Label({ children, right }: { children: ReactNode; right?: ReactN
 
 export function Pill({ children, tone = 'sage' }: { children: ReactNode; tone?: 'sage' | 'brass' }) {
   const c = tone === 'sage' ? { background: '#7B9F8C33', color: '#2F5A47' } : { background: '#C8A97E33', color: '#6E5530' };
-  return <span style={{ ...mono({ fontWeight: 600, letterSpacing: '0.1em' }), ...c, padding: '4px 10px', borderRadius: '20px', display: 'inline-block' }}>{children}</span>;
+  return <span style={{ ...mono({ fontWeight: 600, letterSpacing: '0.1em' }), ...c, padding: '4px 10px', borderRadius: '20px', display: 'inline-block', whiteSpace: 'nowrap', flexShrink: 0 }}>{children}</span>;
 }
 
 /**
@@ -77,12 +77,19 @@ export function RecipeTiles({ grind, dose, yieldG, seconds, lastSeconds }: { gri
 export function Note({ children, tone = 'change' }: { children: ReactNode; tone?: 'change' | 'keep' | 'note' }) {
   const t =
     tone === 'change'
-      ? { background: '#A8443812', border: '1px solid #A8443855', color: '#6E2A22' }
+      ? { background: '#F0E1D4', border: '1px solid #A8443855', color: '#6E2A22' }
       : tone === 'keep'
-        ? { background: '#7B9F8C22', border: '1px solid #7B9F8C77', color: '#1F4535' }
-        : { background: `${P.bg}0D`, border: '1px solid transparent', color: `${P.bg}DD` };
+        ? { background: '#E5E3D5', border: '1px solid #7B9F8C77', color: '#1F4535' }
+        : { background: '#EAE4D7', border: '1px solid transparent', color: `${P.bg}DD` };
+  // Solid tints (the old see-through ones laid over cream), so a note reads
+  // the same on the hub's green as on the cream shot and bag pages.
   return <div style={{ ...t, borderRadius: '14px', padding: '12px 14px', fontSize: '14px', lineHeight: 1.45 }}>{children}</div>;
 }
+
+// The beans tab sits on the hub's green; a button there that isn't inside a
+// card flips: cream fill, or a cream outline.
+export const ON_GREEN_BTN: CSSProperties = { background: P.cream, color: P.bg };
+export const ON_GREEN_LINE: CSSProperties = { color: P.cream, border: '1px solid rgba(245,237,224,0.35)' };
 
 export function Btn({ children, onClick, line, disabled, style }: { children: ReactNode; onClick?: () => void; line?: boolean; disabled?: boolean; style?: CSSProperties }) {
   return (
