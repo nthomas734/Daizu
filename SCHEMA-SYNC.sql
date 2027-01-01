@@ -339,8 +339,8 @@ create index if not exists orders_category_idx   on public.daizu_orders (categor
 
 -- ---------------------------------------------------------------------
 -- 10. ROW LEVEL SECURITY
---     SELECT-only public policies. No insert/update/delete policies —
---     writes must go through service-role API routes.
+--     Only favorites and 86 items have public read policies here.
+--     Order reads and all writes go through service-role API routes.
 -- ---------------------------------------------------------------------
 
 alter table public.daizu_orders        enable row level security;
@@ -348,12 +348,6 @@ alter table public.daizu_favorites     enable row level security;
 alter table public.daizu_out_of_stock  enable row level security;
 
 drop policy if exists "public_read_orders" on public.daizu_orders;
-create policy "public_read_orders"
-  on public.daizu_orders
-  for select
-  to public
-  using (true);
-
 drop policy if exists "public_read_favorites" on public.daizu_favorites;
 create policy "public_read_favorites"
   on public.daizu_favorites
@@ -522,3 +516,136 @@ alter table public.daizu_orders add constraint orders_status_check
 --       and ((nudges = 0 and coalesce(queued_at, created_at) <= now() - interval '3 minutes')
 --         or (nudges = 1 and coalesce(queued_at, created_at) <= now() - interval '8 minutes'))));
 -- $job$);
+
+-- 15. HOUSE MENU AND GUEST ORDERING
+-- Daizu menu, inventory and guest tickets. No sample recipes or stock.
+create table if not exists public.daizu_service (
+ id boolean primary key default true check (id),
+ hosting boolean not null default false
+);
+insert into public.daizu_service default values on conflict do nothing;
+create table if not exists public.daizu_pours (
+ id bigint generated always as identity primary key,
+ kind text not null check (kind in ('beer','wine')),
+ name text not null check (length(trim(name)) between 1 and 15),
+ board_name text not null check(length(board_name) between 1 and 15),
+ note text not null default '' check(length(note)<=70),
+ qty int not null check (qty>=0 and (kind='beer' or qty<=1))
+);
+create unique index if not exists daizu_pour_label on public.daizu_pours(kind,upper(board_name));
+create table if not exists public.daizu_drinks (
+ id bigint generated always as identity primary key,
+ side text not null check(side in ('cafe','bar')),
+ name text not null, board_name text not null check(length(board_name) between 1 and 15),
+ blurb text not null, glass text not null, garnish text,
+ method text[] not null check(cardinality(method)>0), source_book text, source_page text,
+ base text check(base in ('whiskey','gin','rum','agave','vodka','brandy','low','none')),
+ tastes text[] not null default '{}' check(tastes <@ array['strong','sour','bitter','tall','rich','hot']),
+ temp text check(temp in ('both','hot','iced')), style text check(style in ('straight','milk','sweet','fizzy','dessert')),
+ milk boolean not null default false, espresso boolean not null default false,
+ check((side='bar' and base is not null and cardinality(tastes)>0) or
+       (side='cafe' and temp is not null and style is not null)),
+ unique(side,name),unique(side,board_name)
+);
+create table if not exists public.daizu_ingredients (
+ id bigint generated always as identity primary key, name text not null unique,
+ group_name text not null default 'Other',
+ on_hand boolean not null default false
+);
+create table if not exists public.daizu_drink_ingredients (
+ drink_id bigint references public.daizu_drinks on delete cascade,
+ ingredient_id bigint references public.daizu_ingredients,
+ position int not null, amount text not null, optional boolean not null default false,
+ spirit boolean not null default false, primary key(drink_id,position)
+);
+create index if not exists daizu_stock_use on public.daizu_drink_ingredients(ingredient_id);
+alter table public.daizu_orders
+ add column if not exists guest boolean not null default false,
+ add column if not exists special jsonb,
+ add column if not exists missing text;
+create table if not exists public.daizu_guest_tickets (
+ order_id bigint primary key references public.daizu_orders on delete cascade,
+ owner_id uuid not null
+);
+alter table public.daizu_drinks enable row level security;
+alter table public.daizu_ingredients enable row level security;
+alter table public.daizu_drink_ingredients enable row level security;
+alter table public.daizu_pours enable row level security;
+alter table public.daizu_service enable row level security;
+alter table public.daizu_guest_tickets enable row level security;
+revoke all on public.daizu_drinks,public.daizu_ingredients,public.daizu_drink_ingredients,public.daizu_pours,public.daizu_service,public.daizu_guest_tickets from public,anon,authenticated;
+grant select,insert,update,delete on public.daizu_drinks,public.daizu_ingredients,public.daizu_drink_ingredients,public.daizu_pours,public.daizu_service,public.daizu_guest_tickets to service_role;
+
+grant usage on sequence public.daizu_drinks_id_seq,public.daizu_ingredients_id_seq,public.daizu_pours_id_seq to service_role;
+
+-- Serialize on the bottle or ingredient. The order and reservation commit together.
+create or replace function public.daizu_reserve() returns trigger language plpgsql set search_path='' as $$
+declare rec record;
+begin
+ if new.guest then
+   perform 1 from public.daizu_service where hosting for share;
+   if not found or exists(select from public.daizu_out_of_stock where category='drinks' and item_id=new.drink) then
+     raise exception 'Unavailable' using errcode='P0001';
+   end if;
+ end if;
+ if new.special->>'kind' in ('beer','wine') then
+   update public.daizu_pours set qty=case when kind='beer' then qty-1 else qty end
+   where id=(new.special->>'id')::bigint and kind=new.special->>'kind' and qty>0;
+   if not found then raise exception 'Sold out'; end if;
+ elsif new.special->>'kind'='recipe' then
+   for rec in select i.on_hand from public.daizu_drink_ingredients di
+     join public.daizu_ingredients i on di.ingredient_id=i.id
+     where di.drink_id=(new.special->>'id')::bigint and not di.optional
+     order by i.id for share of i loop
+     if not rec.on_hand then raise exception 'Sold out'; end if;
+   end loop;
+   if not found then raise exception 'No ingredients'; end if;
+ end if;
+ return new;
+end $$;
+create or replace trigger daizu_reserve before insert on public.daizu_orders
+ for each row when (new.guest or new.special is not null) execute function public.daizu_reserve();
+
+create or replace function public.daizu_release() returns trigger language plpgsql set search_path='' as $$
+begin
+ if old.status in ('received','brewing') and old.special->>'kind'='beer'
+    and (tg_op='DELETE' or new.status='cancelled') then
+   update public.daizu_pours set qty=qty+1 where id=(old.special->>'id')::bigint;
+ end if;
+ return null;
+end $$;
+create or replace trigger daizu_release after delete or update of status on public.daizu_orders
+ for each row when (old.special is not null) execute function public.daizu_release();
+
+-- Keep the guest capability away from order rows and their notification payloads.
+create or replace function public.daizu_guest_order(ticket jsonb, owner_id uuid) returns bigint
+ language plpgsql set search_path='' as $$
+declare oid bigint;
+begin
+ perform pg_advisory_xact_lock(hashtext('daizu_guest'));
+ if (select count(*) from public.daizu_orders where guest and created_at>now()-interval '1 minute') >= 30 then raise exception 'Busy'; end if;
+ insert into public.daizu_orders(customer,category,drink,strength,quantity,spirit,notes,status,guest,special,syrups,extras)
+ values(ticket->>'customer','bar',ticket->>'drink',ticket->>'strength',(ticket->>'quantity')::integer,ticket->>'spirit',ticket->>'notes','received',true,ticket->'special','{}','{}')
+ returning id into oid;
+ insert into public.daizu_guest_tickets values(oid,owner_id);
+ return oid;
+end $$;
+
+create or replace function public.daizu_mark_out(ticket_id bigint, ingredient bigint) returns void
+ language plpgsql set search_path='' as $$
+declare label text;
+begin
+ update public.daizu_ingredients set on_hand=false where id=ingredient returning name into label;
+ update public.daizu_orders set status='cancelled', missing=label
+ where id=ticket_id and status in ('received','brewing') and special->>'kind'='recipe'
+ and exists(select from public.daizu_drink_ingredients where drink_id=(special->>'id')::bigint and ingredient_id=ingredient and not optional);
+ if not found then raise exception 'No open order'; end if;
+end $$;
+revoke execute on function public.daizu_reserve(),public.daizu_release(),public.daizu_guest_order(jsonb,uuid),public.daizu_mark_out(bigint,bigint) from public,anon,authenticated;
+grant execute on function public.daizu_guest_order(jsonb,uuid),public.daizu_mark_out(bigint,bigint) to service_role;
+
+
+-- The PWA uses the protected order endpoints for all reads.
+drop policy if exists "public_read_orders" on public.daizu_orders;
+revoke select on public.daizu_orders from anon,authenticated,public;
+grant select on public.daizu_orders to service_role;

@@ -1,10 +1,11 @@
-// All menu data lives here so it's the single source of truth for both
+// The everyday menu lives here so it's the single source of truth for both
 // the customer-facing menu and the barista's recipe view.
 
 export const DRINKS = [
   { name: 'ESPRESSO',   jp: 'エスプレッソ',     price: '$4', note: 'double shot' },
   { name: 'LONG BLACK', jp: 'ロングブラック',   price: '$4', note: 'espresso · hot water' },
   { name: 'AMERICANO',  jp: 'アメリカーノ',     price: '$4', note: 'espresso · water' },
+  { name: 'DRIP COFFEE', jp: 'ドリップコーヒー', price: '$4', note: 'hot · pour-over' },
   { name: 'CORTADO',    jp: 'コルタード',       price: '$5', note: 'espresso · steamed milk' },
   { name: 'FLAT WHITE', jp: 'フラットホワイト', price: '$5', note: 'espresso · microfoam' },
   { name: 'CAPPUCCINO', jp: 'カプチーノ',       price: '$5', note: 'espresso · foam' },
@@ -72,7 +73,22 @@ export type Recipe = {
   ratio: string;
 };
 
+export function brewMethod(two: boolean): Recipe{
+ return {
+   iced: [], ratio: 'pour-over',
+   base:['ground coffee','hot water'],
+   hot:[
+     two?'Set the filter in the Chemex with the thicker side toward the spout.':'Set the V60 over the cup and fit the filter.',
+     'Rinse the filter with hot water and discard the rinse water.',
+     'Add the coffee. Wet the grounds evenly and let them bloom.',
+     'Pour slowly in circles, then let the coffee drain through.',
+     two?'Remove the filter, swirl the Chemex and divide between two cups.':'Lift off the V60 and serve hot.'
+   ]
+ }
+}
+
 export const RECIPES: Record<string, Recipe> = {
+  'DRIP COFFEE': brewMethod(false),
   ESPRESSO: {
     base: ['double shot · 18g coffee in, ~2oz out'],
     hot:  ['Pull double shot into warm cup', 'Serve immediately'],
@@ -117,7 +133,22 @@ export const RECIPES: Record<string, Recipe> = {
   },
 };
 
+export type Pour = {id:number; board_name:string; name:string; note:string; kind:'beer'|'wine'; qty:number};
+export type Ingredient = {id:number; name:string; group_name:string; on_hand:boolean};
+export type BookDrink = {
+ id:number; name:string; board_name:string; kind:'recipe'; side:'bar'|'cafe'; glass:string;
+ garnish:string|null; method:string[]; source_book:string|null; source_page:string|null;
+ blurb:string; base:string|null; tastes:string[]; temp:'hot'|'iced'|'both'|null;
+ milk:boolean; style:string|null; espresso:boolean;
+ ingredients:(Ingredient & {amount:string; optional:boolean; spirit:boolean})[];
+};
+export type ServiceMenu = {
+ away?:{name:string;drinks:string[]}[]; pours:Pour[]; ingredients:Ingredient[]; recipes:BookDrink[]; hosting:boolean; off:string[]; milks:string[]
+};
 export type Order = {
+  guest?:boolean;
+  special?: BookDrink | Pour | null;
+  missing?: string|null;
   id: number;
   customer: string;
   drink: string;

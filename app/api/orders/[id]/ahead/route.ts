@@ -49,7 +49,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       .from('daizu_orders')
       .update({ on_at: now })
       .eq('status', 'scheduled')
-      .is('on_at', null)
+      .is('on_at', null).neq('drink','DRIP COFFEE')
       .gte('want_at', new Date(want - win).toISOString())
       .lte('want_at', new Date(want + win).toISOString());
     const { data } = await sb.from('daizu_orders').select('*').eq('id', id).maybeSingle();
@@ -74,7 +74,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         'barista',
         {
           title: `☕ ${o.customer} moved the ${what} to ${fmtClock(next)}`,
-          body: o.on_at ? `Start it at ${fmtClock(p.start)}.` : `${p.early ? `Be up by ${fmtClock(p.upBy)}. ` : ''}Machine on by ${fmtClock(p.onBy)}.`,
+          body: o.on_at||o.drink==='DRIP COFFEE' ? `Start it at ${fmtClock(p.start)}.` : `${p.early ? `Be up by ${fmtClock(p.upBy)}. ` : ''}Machine on by ${fmtClock(p.onBy)}.`,
           url: '/barista',
           tag: `daizu-order-${o.id}`,
           renotify: true,

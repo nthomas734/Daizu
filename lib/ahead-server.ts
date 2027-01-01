@@ -28,7 +28,7 @@ export function askPush(o: Order, m: Mornings) {
   const p = plan(o, m)!;
   return {
     title: `☕ ${o.customer}: ${what(o)}, ${fmtWeekday(p.want)} ${fmtClock(p.want)}`,
-    body: `${p.early ? `Be up by ${fmtClock(p.upBy)}. ` : ''}Machine on by ${fmtClock(p.onBy)}. Tap to say you've got it.`,
+    body: `${p.early ? `Be up by ${fmtClock(p.upBy)}. ` : ''}${o.drink==='DRIP COFFEE'?'Start brewing by':'Machine on by'} ${fmtClock(p.onBy)}. Tap to say you've got it.`,
     url: '/barista',
     tag: tag(o.id),
   };
@@ -36,6 +36,7 @@ export function askPush(o: Order, m: Mornings) {
 
 /** The numbers for the next shot, for the "start it" ping. */
 async function shotLine(o: Order): Promise<string> {
+  if(o.drink==='DRIP COFFEE')return ' Use the V60 for one cup.';
   try {
     const bag = await hopper();
     if (!bag) return '';

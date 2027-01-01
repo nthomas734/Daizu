@@ -90,14 +90,19 @@ export function AheadConfirm({ order, palette, backUrl, onOrder }: {
   };
   const cancel = async () => {
     if (!armed) { setArmed(true); setTimeout(() => setArmed(false), 3000); return; }
-    await fetch(`/api/orders/${order.id}?by=customer`, { method: 'DELETE' });
+    const result = await fetch(`/api/orders/${order.id}?by=customer`, { method: 'DELETE' }).catch(() => null);
+    if (!result?.ok) {
+      setArmed(false);
+      alert('Couldn’t cancel. Check the order and try again.');
+      return;
+    }
     forget();
     router.push(backUrl);
   };
 
   // Night before: good night. From a few hours before: good morning, with +10 / +20.
   const morning = now > p.want - 4 * HOUR;
-  const steps = ['asked', 'seen', 'warming', 'brewing', 'ready'];
+  const steps = order.drink==='DRIP COFFEE'?['asked','seen','brewing','ready']:['asked', 'seen', 'warming', 'brewing', 'ready'];
   const at = order.on_at ? 2 : order.seen_at ? 1 : 0;
   const line = herLine(order, mornings, now);
   const shown = p.late > 0 ? p.ready : p.want;

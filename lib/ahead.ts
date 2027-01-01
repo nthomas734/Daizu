@@ -93,6 +93,7 @@ export function nextMorning(now = Date.now()): Morning {
 }
 
 export function makeMin(o: { drink: string; temp?: string | null }, m: Mornings): number {
+  if(o.drink==='DRIP COFFEE')return 5;
   return MILK_DRINKS.includes(o.drink) && o.temp !== 'iced' ? m.milk : m.shot;
 }
 const isWeekend = (at: number) => ['Sat', 'Sun'].includes(homeParts(at).weekday);
@@ -102,7 +103,7 @@ export function usualUp(at: number, m: Mornings): number {
 }
 /** The earliest ready time that doesn't get him up early. */
 export function earliestWant(morning: Morning, o: { drink: string; temp?: string | null }, m: Mornings): number {
-  return homeTime(morning.ymd, morning.weekend ? m.upWeekend : m.upWeekday) + (m.warmup + makeMin(o, m)) * MIN;
+  return homeTime(morning.ymd, morning.weekend ? m.upWeekend : m.upWeekday) + ((o.drink==='DRIP COFFEE'?0:m.warmup) + makeMin(o, m)) * MIN;
 }
 /** Half-hour choices around the earliest: one early one, then four on time. */
 export function slots(morning: Morning, o: { drink: string; temp?: string | null }, m: Mornings): { at: number; early: boolean }[] {
@@ -130,10 +131,11 @@ export function plan(o: AheadOrder, m: Mornings): Plan | null {
   if (!Number.isFinite(want)) return null;
   const make = makeMin(o, m) * MIN;
   const startBy = want - make;
-  const onBy = startBy - m.warmup * MIN;
+  const warm=o.drink==='DRIP COFFEE'?0:m.warmup;
+  const onBy = startBy - warm * MIN;
   const upBy = onBy - GET_UP_MIN * MIN;
   const on = o.on_at ? Date.parse(o.on_at) : null;
-  const start = on != null ? Math.max(startBy, on + m.warmup * MIN) : startBy;
+  const start = on != null ? Math.max(startBy, on + warm * MIN) : startBy;
   const ready = start + make;
   return { want, startBy, onBy, upBy, early: upBy < usualUp(want, m), start, ready, late: Math.max(0, Math.round((ready - want) / MIN)) };
 }
@@ -153,7 +155,7 @@ export function due(
   const out: Due[] = [];
   // Not answered half an hour after she asked: ask once more, unless it's morning already
   if (!o.seen_at && !sent.has('seen2') && now >= Date.parse(o.created_at) + 30 * MIN && now < p.onBy) out.push('seen2');
-  if (!o.on_at && now >= p.onBy) {
+  if (o.drink!=='DRIP COFFEE' && !o.on_at && now >= p.onBy) {
     if (!sent.has('on')) out.push('on');
     else if (!sent.has('on2') && now >= p.onBy + 5 * MIN) out.push('on2');
   }
@@ -164,6 +166,7 @@ export function due(
 export function herLine(o: AheadOrder & { seen_at?: string | null }, m: Mornings, now = Date.now()): { text: string; strong?: string } {
   const p = plan(o, m);
   if (!p) return { text: '' };
+  if(o.drink==='DRIP COFFEE')return {text:o.seen_at?`${BARISTA_NAME}’s got it.`:`Waiting for ${BARISTA_NAME} to see it.`};
   if (o.on_at) return p.late > 0
     ? { text: 'The machine went on a little late.', strong: `About ${Math.ceil(p.late / 5) * 5} minutes behind.` }
     : { text: 'The machine is warming.', strong: 'On time.' };

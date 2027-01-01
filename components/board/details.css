@@ -1,0 +1,744 @@
+.cust {
+  container-type: inline-size;
+}
+.brewChoice {
+  margin: 24px 0 4px;
+  display: flex;
+  align-items: center;
+  background: #e5dccd;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+}
+.brewChoice button {
+  font-size: 13px;
+  color: #264139;
+  flex: 1;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.brewChoice [aria-pressed='true'] {
+  background: #1b3a2f;
+  color: #fff7eb;
+}
+.brewChoice + p {
+  font-size: 13px;
+  margin: 10px 0;
+}
+.brewChoice button:focus-visible,
+.cust .backbtn:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 4px;
+}
+.drinkTitle {
+  margin: 12px 0 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.drinkTitle > div {
+  min-width: 0;
+}
+.drinkTitle .ink {
+  height: 62px;
+  width: 62px;
+  color: var(--brass, #c8a97e);
+  display: block;
+}
+.drinkTitle h2 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.drinkTitle .blurb,
+.drinkTitle .blurb + .cnote,
+.drinkTitle .again {
+  grid-column: 1/-1;
+}
+.drinkTitle .again {
+  justify-self: start;
+}
+.drinkTitle:not(:has(.ink)),
+.noDrawing .drinkTitle {
+  display: block;
+}
+.noDrawing .drinkTitle .ink {
+  display: none;
+}
+@container (max-width:310px) {
+  .drinkTitle {
+    column-gap: 8px;
+  }
+  .drinkTitle .ink {
+    height: 50px;
+    width: 50px;
+  }
+}
+@container (max-width:300px) {
+  .drinkTitle h2 {
+    font-size: clamp(34px, 12.4cqi, 38px);
+    line-height: 38px;
+  }
+}
+.conf .ink {
+  color: #c8a97e;
+}
+.inDrink .conf .cancel {
+  min-height: 44px;
+}
+.brewerArt {
+  float: right;
+  color: #926732;
+  margin-left: 12px;
+}
+.brewerArt svg {
+  width: 50px;
+  height: 50px;
+}
+.statusArt {
+  display: block;
+  width: 72px;
+  height: 81px;
+  overflow: visible;
+}
+.statusArt .iceChip {
+  opacity: 0.78;
+}
+.statusArt :is(.beadA, .beadB, .coffeeTail) {
+  opacity: 0;
+}
+.statusArt .shakeTin {
+  transform-origin: 32px 32px;
+}
+.statusArt .thread {
+  transform-origin: 0 27.6px;
+}
+.statusArt .cutoff {
+  transform-origin: 0 43.5px;
+}
+.statusArt .extraction {
+  transform-origin: 0 27.6px;
+}
+
+/* 3 s loop. Raise and lower the tin in two slower arcs, with nine fast
+   throws between them. Each reversal takes 114–150 ms in the central run. */
+@keyframes daizuShake {
+  0%,
+  100% {
+    transform: translate(0, 1px) rotate(-8deg);
+  }
+  4% {
+    transform: translate(-1px, 2px) rotate(-5deg);
+  }
+  11% {
+    transform: translate(-7px, 7px) rotate(30deg);
+  }
+  16% {
+    transform: translate(7px, -7px) rotate(44deg);
+  }
+  20.4%,
+  45.2%,
+  70.4% {
+    transform: translate(-8px, 8px) rotate(32deg);
+  }
+  24.7%,
+  49.4%,
+  74.4% {
+    transform: translate(9px, -9px) rotate(48deg);
+  }
+  28.7%,
+  53.6%,
+  78.8% {
+    transform: translate(-9px, 8px) rotate(30deg);
+  }
+  32.7%,
+  57.8% {
+    transform: translate(8px, -8px) rotate(45deg);
+  }
+  36.8%,
+  62.2% {
+    transform: translate(-7px, 7px) rotate(34deg);
+  }
+  40.9%,
+  66.3% {
+    transform: translate(9px, -9px) rotate(50deg);
+  }
+  83.6% {
+    transform: translate(7px, -7px) rotate(43deg);
+  }
+  89% {
+    transform: translate(-3px, 3px) rotate(19deg);
+  }
+  97% {
+    transform: translate(0, 1px) rotate(-9deg);
+  }
+}
+/* Primary cube lands just after the tin reverses. The smaller chip
+   trails it by ~35 ms, with shorter travel and a different rebound. */
+@keyframes daizuIce {
+  0%,
+  11%,
+  100% {
+    transform: translate(1px, 10px);
+  }
+  17%,
+  33.7%,
+  50.4%,
+  67.3%,
+  84.6% {
+    transform: translate(-3px, -10px);
+  }
+  25.7%,
+  41.9%,
+  58.8%,
+  75.4% {
+    transform: translate(1px, -10px);
+  }
+  18%,
+  26.7%,
+  34.7%,
+  42.9%,
+  51.4%,
+  59.8%,
+  68.3%,
+  76.4%,
+  85.6% {
+    transform: translate(-2px, -6px);
+  }
+  21.4%,
+  37.8%,
+  54.6%,
+  71.4%,
+  90% {
+    transform: translate(1px, 10px);
+  }
+  29.7%,
+  46.2%,
+  63.2%,
+  79.8% {
+    transform: translate(-1px, 10px);
+  }
+  22.4%,
+  30.7%,
+  38.8%,
+  47.2%,
+  55.6%,
+  64.2%,
+  72.4%,
+  80.8%,
+  91.6% {
+    transform: translate(0, 6px);
+  }
+  94% {
+    transform: translate(0, 10px);
+  }
+}
+@keyframes daizuChip {
+  0%,
+  12%,
+  100% {
+    transform: translate(0, 14px);
+  }
+  18.2%,
+  34.9%,
+  51.6%,
+  68.5%,
+  85.8% {
+    transform: translate(1px, -6px);
+  }
+  26.9%,
+  43.1%,
+  60%,
+  76.6% {
+    transform: translate(-2px, -7px);
+  }
+  22.6%,
+  39%,
+  55.8%,
+  72.6%,
+  92% {
+    transform: translate(-1px, 14px);
+  }
+  30.9%,
+  47.4%,
+  64.4%,
+  81% {
+    transform: translate(2px, 13px);
+  }
+  94.5% {
+    transform: translate(-1px, 11px);
+  }
+  97% {
+    transform: translate(0, 14px);
+  }
+}
+@keyframes daizuFrost {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.32;
+  }
+  60% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes daizuBead {
+  0%,
+  31%,
+  42%,
+  100% {
+    opacity: 0;
+  }
+  31% {
+    transform: translate(0, 0);
+  }
+  33% {
+    opacity: 0.95;
+  }
+  42% {
+    transform: translate(8px, -9px);
+  }
+}
+@keyframes daizuMist {
+  0%,
+  65%,
+  76%,
+  100% {
+    opacity: 0;
+  }
+  65% {
+    transform: translate(0, 0);
+  }
+  67% {
+    opacity: 0.85;
+  }
+  76% {
+    transform: translate(-7px, -11px);
+  }
+}
+/* The leading edge accelerates downward. Flow develops after contact,
+   then thins for longer than it took to reach full pressure. */
+@keyframes daizuRun {
+  0%,
+  4% {
+    opacity: 0;
+    transform: scaleY(0.025);
+  }
+  5% {
+    opacity: 1;
+    transform: scaleY(0.055);
+  }
+  6.6% {
+    transform: scaleY(0.15);
+  }
+  8.2% {
+    transform: scaleY(0.33);
+  }
+  9.7% {
+    transform: scaleY(0.61);
+  }
+  11.4%,
+  94% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  95%,
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+@keyframes daizuFlow {
+  0%,
+  5% {
+    transform: scaleX(0.48);
+  }
+  11% {
+    transform: scaleX(0.76);
+  }
+  24% {
+    transform: scaleX(1.06);
+  }
+  40% {
+    transform: scaleX(0.95);
+  }
+  53% {
+    transform: scaleX(1.02);
+  }
+  64% {
+    transform: scaleX(0.96);
+  }
+  74% {
+    transform: scaleX(0.84);
+  }
+  85% {
+    transform: scaleX(0.57);
+  }
+  94%,
+  100% {
+    transform: scaleX(0.44);
+  }
+}
+/* Transfer the top of each thread to a fine neck, then let the tail fall.
+   The bottom of the stream remains at the liquid surface throughout. */
+@keyframes daizuNeck {
+  0%,
+  77% {
+    opacity: 1;
+  }
+  87%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes daizuTail {
+  0%,
+  77% {
+    opacity: 0;
+  }
+  87%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes daizuCut {
+  0%,
+  85% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  86.5% {
+    transform: scaleY(0.965);
+  }
+  88.2% {
+    transform: scaleY(0.85);
+  }
+  89.8% {
+    transform: scaleY(0.65);
+  }
+  91.5% {
+    transform: scaleY(0.36);
+    opacity: 1;
+  }
+  93%,
+  100% {
+    transform: scaleY(0.025);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .statusArt .shakeTin {
+    animation: daizuShake 3s cubic-bezier(0.36, 0.02, 0.62, 0.98) infinite;
+  }
+  .statusArt .iceBall {
+    animation: daizuIce 3s linear infinite;
+  }
+  .statusArt .iceChip {
+    animation: daizuChip 3s linear infinite;
+  }
+  .statusArt .beadA {
+    animation: daizuBead 3s linear infinite;
+  }
+  .statusArt .beadB {
+    animation: daizuMist 3s linear infinite;
+  }
+  .statusArt .frost {
+    animation: daizuFrost 3s linear both;
+  }
+  .statusArt .extraction {
+    animation: daizuFlow 2.95s ease-in-out infinite both;
+  }
+  .statusArt .thread {
+    animation: daizuRun 2.95s linear infinite both;
+  }
+  .statusArt .coffeeBody {
+    animation: daizuNeck 2.95s linear infinite both;
+  }
+  .statusArt .coffeeTail {
+    animation: daizuTail 2.95s linear infinite both;
+  }
+  .statusArt .cutoff {
+    animation: daizuCut 2.95s linear infinite both;
+  }
+  .statusArt .extraction.right,
+  .statusArt .extraction.right * {
+    animation-delay: 80ms;
+  }
+}
+.bottles {
+  margin-bottom: 30px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #c8a97e55;
+}
+.bottles h2,
+.bottles h3 {
+  font:
+    300 32px/1.2 Fraunces,
+    serif;
+  letter-spacing: -0.02em;
+  margin: 4px 0;
+}
+.bottles p,
+.bottleLine small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #f5ede0c7;
+  margin: 6px 0;
+}
+.bottles h3 {
+  font-size: 24px;
+}
+.shelfHeading,
+.bottleLine,
+.beerCount,
+#bottleForm > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.shelfHeading {
+  margin-top: 18px;
+}
+.bottleLine {
+  gap: 6px;
+  padding: 9px 0;
+  border-top: 1px solid #f5ede024;
+  min-height: 66px;
+}
+.bottleLine > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bottleLine b {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+.bottleLine small {
+  display: block;
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.bottles button,
+.lastGlass {
+  font:
+    500 14px Manrope,
+    sans-serif;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  color: #dbbd91;
+  border: 0;
+}
+.beerCount {
+  flex: none;
+  width: 121px;
+}
+.beerCount button {
+  font-size: 21px;
+}
+.beerCount button:disabled {
+  opacity: 0.4;
+}
+.beerCount span {
+  font:
+    14px 'Geist Mono',
+    monospace;
+}
+.emptyPour > div:first-child {
+  opacity: 0.7;
+}
+.bottles .wineSwitch {
+  border: 1px solid #c8a97e88;
+  border-radius: 24px;
+  min-width: 87px;
+}
+.bottles .wineSwitch[aria-pressed='true'] {
+  background: #f5ede0;
+  color: #1b3a2f;
+}
+#bottleForm {
+  padding: 12px 0;
+}
+#bottleForm label {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+#bottleForm input {
+  display: block;
+  width: 100%;
+  border: 1px solid #c8a97e88;
+  border-radius: 9px;
+  background: none;
+  padding: 11px;
+  color: #f5ede0;
+  margin-top: 6px;
+  font:
+    16px Manrope,
+    sans-serif;
+}
+#bottleForm input::placeholder {
+  color: #f5ede095;
+}
+#bottleForm button[type='submit'] {
+  padding: 0 20px;
+  border-radius: 9px;
+  background: #f5ede0;
+  color: #1b3a2f;
+}
+.simpleServe {
+  margin-top: 22px;
+  min-height: 106px;
+}
+.simpleServe svg {
+  width: 54px;
+  height: 54px;
+  color: #c8a97e;
+  flex: none;
+}
+.simpleServe p {
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+.lastGlass {
+  color: #1b3a2f;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.daizu-art.sized > svg {
+  height: 100%;
+  width: 100%;
+}
+.bottles,
+.bottles * {
+  box-sizing: border-box;
+}
+.bottles {
+  margin: 16px 20px 30px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: #f5ede0;
+}
+.outbtn {
+  flex-shrink: 0;
+  align-self: center;
+  background: transparent;
+  border: 1px solid rgba(27, 58, 47, 0.3);
+  color: rgba(27, 58, 47, 0.75);
+  font-family: 'Geist Mono', monospace !important;
+  font-size: 11px;
+  padding: 0 10px;
+  min-height: 36px;
+  border-radius: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.outbtn.armed {
+  background: #a84438;
+  border-color: #a84438;
+  color: #f5ede0;
+}
+.bottles .hsub {
+  font-size: 12.5px;
+  color: rgba(245, 237, 224, 0.62);
+  margin: 12px 2px 8px;
+}
+.bottles .hchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bottles .hchip {
+  background: rgba(245, 237, 224, 0.1);
+  border: 1px solid rgba(245, 237, 224, 0.22);
+  color: #f5ede0;
+  font-size: 13px;
+  padding: 0 12px;
+  min-height: 38px;
+  border-radius: 19px;
+  cursor: pointer;
+}
+.bottles .hchip.out {
+  background: transparent;
+  border-style: dashed;
+  color: rgba(245, 237, 224, 0.5);
+  text-decoration: line-through;
+}
+.bottles .away {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bottles .away li {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(245, 237, 224, 0.12);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.bottles .away li:last-child {
+  border-bottom: none;
+}
+.bottles .away b {
+  display: block;
+  font-weight: 600;
+}
+.bottles .away span {
+  color: rgba(245, 237, 224, 0.7);
+  overflow-wrap: anywhere;
+}
+
+.orderForm,
+.orderForm :is(button, span),
+#dez .cust,
+#dez .cust button {
+  line-height: 1.5;
+}
+.orderForm {
+  overflow-wrap: anywhere;
+}
+.orderForm :is(input, textarea)::placeholder {
+  color: rgba(245, 237, 224, 0.4);
+}
+.orderForm .drinkTitle .ink {
+  display: block;
+}
+
+.bottles .shelfHeading {
+  gap: 8px;
+}
+.bottles .shelfHeading button {
+  flex-shrink: 0;
+}
+.bottles .shelfHeading:first-child h2 {
+  font-size: clamp(24px, 7.6vw, 32px);
+}
+.bottles > h2 {
+  margin-top: 26px;
+}
+.bottles .beerCount {
+  flex: none;
+}
+.bottles .hchip {
+  overflow-wrap: anywhere;
+}
+.orderForm .drinkTitle h2 {
+  max-width: 100%;
+}
+@container (max-width:300px) {
+  #dez .cust .drinkTitle h2,
+  .orderForm .drinkTitle h2 {
+    font-size: clamp(34px, 12.4cqi, 38px) !important;
+    line-height: 38px !important;
+  }
+}

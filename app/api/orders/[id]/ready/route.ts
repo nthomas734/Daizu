@@ -46,6 +46,7 @@ export async function POST(
       ready_phrase_en: phrase.en,
     })
     .eq('id', id)
+    .in('status',['received','brewing'])
     .select()
     .single();
 
@@ -68,13 +69,14 @@ export async function POST(
   // Back to the phone that ordered; if it never opted in (or has since
   // gone away), every customer device; Pushover only if nobody's on web
   // push yet.
+  if(data.guest)return NextResponse.json({order:data,advice:null});
   let pushed = data.push_endpoint ? await sendToEndpoint(data.push_endpoint, push) : 0;
   if (pushed === 0) pushed = await sendToRole('customer', push);
   if (pushed === 0) {
     await sendPushover('customer', `${phrase.jp}\n${message}\n(${phrase.romaji} · ${phrase.en})`, { title: `${emoji} daizu` });
   }
 
-  const advice = data.category === 'bar' ? null : await logReadyShot(data, body.seconds);
+  const advice = data.category === 'bar'||data.drink==='DRIP COFFEE'||(data.special&&!data.special.espresso) ? null : await logReadyShot(data, body.seconds);
   return NextResponse.json({ order: data, advice });
 }
 

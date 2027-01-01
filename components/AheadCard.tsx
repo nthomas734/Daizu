@@ -61,6 +61,7 @@ function AheadCard({ order, mornings, now, palette, onOrder }: { order: Order; m
   };
 
   const seen = !!order.seen_at;
+  const drip=order.drink==='DRIP COFFEE';
   const on = !!order.on_at;
   const morning = now > p.want - 4 * HOUR;
   const milk = order.milk ? MILKS.find((m) => m.id === order.milk)?.label ?? order.milk : null;
@@ -106,7 +107,7 @@ function AheadCard({ order, mornings, now, palette, onOrder }: { order: Order; m
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '4px', marginTop: '12px' }}>
-        {steps.map((s) => (
+        {steps.slice(drip?1:0).map((s) => (
           <div key={s.label} style={{ borderTop: `3px solid ${s.lit ? palette.brass : `${palette.bg}14`}`, paddingTop: '6px', fontFamily: MONO, fontSize: '9px', letterSpacing: '0.1em', textTransform: 'uppercase', color: `${palette.bg}88` }}>
             <b style={{ display: 'block', fontSize: '12px', color: palette.bg, letterSpacing: 0, marginBottom: '2px', fontVariantNumeric: 'tabular-nums' }}>{s.t}</b>
             {s.label}
@@ -117,12 +118,12 @@ function AheadCard({ order, mornings, now, palette, onOrder }: { order: Order; m
       <div style={{ display: 'flex', gap: '6px', marginTop: '12px' }}>
         {!on && <button style={btn(armed ? 'stop' : 'line')} disabled={busy} onClick={() => act('cant')}>{armed ? 'tap again' : 'can’t'}</button>}
         {!seen && <button style={btn('dark')} disabled={busy} onClick={() => act('seen')}>got it</button>}
-        {seen && !on && <button style={btn('dark')} disabled={busy} onClick={() => act('on')}>it’s on</button>}
-        {on && <button style={btn('line')} disabled={busy} onClick={() => act('start')}>{p.late > 0 ? 'start it now anyway' : 'start it now'}</button>}
+        {seen && !drip && !on && <button style={btn('dark')} disabled={busy} onClick={() => act('on')}>it’s on</button>}
+        {(on||(seen&&drip)) && <button style={btn('line')} disabled={busy} onClick={() => act('start')}>{p.late > 0 ? 'start it now anyway' : 'start it now'}</button>}
       </div>
       <p style={{ margin: '10px 0 0', fontSize: '12px', color: `${palette.bg}88`, lineHeight: 1.4 }}>
         {!seen ? `${order.customer}’s screen says “waiting” until you answer.`
-          : !on ? (now >= p.onBy
+          : drip?`You get a ping at ${fmtClock(p.start)} to start brewing.`: !on ? (now >= p.onBy
               ? 'The machine should be on by now. Tap “it’s on” once it is.'
               : `Tap “it’s on” when the machine is on, any time before ${fmtClock(p.onBy)}. You get a ping then too.`)
           : `Warming. You get a ping at ${fmtClock(p.start)} to start it.`}

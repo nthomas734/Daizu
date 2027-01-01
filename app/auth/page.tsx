@@ -17,7 +17,8 @@ export default function AuthPage() {
 function AuthForm() {
   const router = useRouter();
   const search = useSearchParams();
-  const next = search.get('next') || '/';
+  const path = search.get('next') || '/';
+  const next = /^\/(?![\/\\])/.test(path) && !/[\x00-\x1f\\]/.test(path) ? path : '/';
   const palette = COLORS.cafe;
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);

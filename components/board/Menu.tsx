@@ -1,0 +1,548 @@
+'use client';
+import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { useViewport } from '@/lib/useViewport';
+import { COCKTAILS, COLORS, DRINKS, RECIPES, COCKTAIL_RECIPES, type ServiceMenu } from '@/lib/menu';
+import { Logo } from '../Logo';
+import { Art } from '@/components/GlassIcon';
+import { AheadStrip } from '@/components/AheadStrip';
+import { Board, GuestLinks, Bean, first, type Step, type Choice } from './Board';
+import { SpecialCard } from './SpecialCard';
+import { rememberStep, readStep } from './return';
+import { Confirmation } from '../Confirmation';
+
+const empty: ServiceMenu = { hosting: false, off: [], milks: [], recipes: [], pours: [], ingredients: [] };
+export function Menu({ guest = false }: { guest?: boolean }) {
+  const router = useRouter();
+  const tablet = useViewport() === 'tablet' && !guest;
+  const [mode, setMode] = useState<'bar' | 'cafe'>(guest ? 'bar' : 'cafe');
+  const [kiosk, setKiosk] = useState(false);
+  const [lang, setLang] = useState<'jp' | 'en'>(guest ? 'en' : 'jp');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [menu, setMenu] = useState(empty);
+  const [step, setStep] = useState<Step | null>(null);
+  const [choice, pick] = useState<Choice | null>(null);
+  const [ticket, setTicket] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [refresh, reload] = useState(0);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (guest) {
+      const id = q.get('ticket');
+      setTicket(id && /^\d+$/.test(id) ? id : null);
+      return;
+    }
+    const bar = location.pathname === '/bar';
+    setKiosk(bar);
+    if (q.get('mode') === 'bar' || bar) setMode('bar');
+    const previous = readStep(q.get('resume'));
+    if (previous) {
+      setStep(previous);
+      setMode(previous.side);
+      setLang('en');
+      return;
+    }
+    const timer = setTimeout(() => setLang('en'), 1400);
+    return () => clearTimeout(timer);
+  }, [guest]);
+  useEffect(() => {
+    let stop = false,
+      working = false;
+    async function check() {
+      if (working || document.hidden) return;
+      working = true;
+      try {
+        const r = await fetch(guest ? '/api/guest' : '/api/service', { cache: 'no-store' });
+        if (!r.ok) throw Error();
+        const data = await r.json();
+        if (!guest && process.env.NODE_ENV !== 'production') {
+          const dev = await fetch('/api/out-of-stock').then((r) => r.json());
+          if (dev.outOfStock) data.off = dev.outOfStock.drinks;
+        }
+        if (!stop) {
+          setLoaded(true);
+          setFailed(false);
+          setMenu(data);
+        }
+      } catch {
+        if (!stop) setFailed(true);
+        if (!guest)
+          fetch('/api/out-of-stock')
+            .then((r) => r.json())
+            .then((d) => {
+              if (!stop && d.outOfStock) setMenu((prev) => ({ ...prev, off: d.outOfStock.drinks }));
+            })
+            .catch(() => {});
+      } finally {
+        working = false;
+      }
+    }
+    check();
+    const timer = setInterval(check, 12000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [guest, refresh]);
+  const privateMenu = !!step && !guest;
+  const palette = mode === 'bar' ? COLORS.bar : COLORS.cafe;
+  const bg = privateMenu ? (mode === 'bar' ? '#421821' : '#10241D') : palette.bg;
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  }, [bg]);
+  function navigate(next: Step | null) {
+    setSelected(null);
+    setLang('en');
+    setStep(next);
+  }
+  function house(name: string) {
+    if (guest) {
+      const item = COCKTAILS.find((x) => x.name === name);
+      if (item) pick({ item });
+    } else if (tablet && selected !== name) setSelected(name);
+    else router.push('/customize/' + encodeURIComponent(name) + (mode === 'bar' ? '?from=bar' : ''));
+  }
+  if (guest && ticket)
+    return (
+      <Confirmation
+        guest
+        id={ticket}
+        onReturn={(cancelled) => {
+          if (!cancelled) navigate(null);
+          history.replaceState(null, '', '/guest');
+          setTicket(null);
+          reload((r) => r + 1);
+        }}
+      />
+    );
+  if (guest && !menu.hosting)
+    return (
+      <div className="closedBar">
+        <Logo size={48} color={palette.brass} />
+        <p>{failed ? 'Can’t reach the bar.' : loaded ? 'The bar is closed.' : 'daizu'}</p>
+      </div>
+    );
+  if (choice)
+    return (
+      <SpecialCard
+        key={choice.item.name}
+        choice={choice}
+        guest={guest}
+        menu={menu}
+        step={step}
+        pick={pick}
+        sent={(id) => {
+          if (!guest) {
+            rememberStep(id, step);
+            router.push('/confirm/' + id + (mode === 'bar' ? '?from=bar' : ''));
+            return;
+          }
+          history.replaceState(null, '', '/guest?ticket=' + id);
+          setTicket(String(id));
+          pick(null);
+        }}
+      />
+    );
+  const header = (
+    <header className="mast">
+      <div className="brand">
+        <Bean key={mode} toggle={() => navigate(step ? null : first(mode))} guest={guest} tablet={tablet} />
+        <div className="names">
+          <h1>daizu</h1>
+          <span>大豆</span>
+        </div>
+      </div>
+      {!guest && !kiosk && (
+        <button
+          className="modebtn"
+          onClick={() => {
+            navigate(null);
+            setMode(mode === 'bar' ? 'cafe' : 'bar');
+          }}
+        >
+          {mode === 'bar' ? '→ cafe' : '→ bar'}
+        </button>
+      )}
+    </header>
+  );
+  const board =
+    step && !loaded && !failed ? null : (
+      <Board
+        mode={mode}
+        step={step}
+        lang={lang}
+        guest={guest}
+        tablet={tablet}
+        menu={menu}
+        selected={selected}
+        navigate={navigate}
+        house={house}
+        pick={pick}
+      />
+    );
+  const ahead = mode === 'cafe' && <AheadStrip palette={palette} />;
+  const footer = <p className="forbean">— for bean&apos;s favorite human —</p>;
+  return (
+    <div
+      data-finish="oxblood"
+      className={tablet ? 'tabletFrame' : guest ? 'phoneFrame guestDemo' : 'phoneFrame daily'}
+      style={{ background: bg }}
+    >
+      {!tablet && (
+        <style>{`html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;height:100dvh;min-height:0!important;display:flex;flex-direction:column}`}</style>
+      )}
+      <div id="dez" className={`app pal-${mode}${privateMenu ? '2' : ''} ${tablet ? 'tablet' : 'phone'}`}>
+        {tablet ? (
+          <>
+            {header}
+            {ahead}
+            <div className={'menu' + (selected ? ' preview' : '')}>
+              {board}
+              {selected && (
+                <PreviewPane
+                  drinkName={selected}
+                  mode={mode}
+                  palette={palette}
+                  onCustomize={() => house(selected)}
+                  onDismiss={() => setSelected(null)}
+                />
+              )}
+            </div>
+            {footer}
+          </>
+        ) : (
+          <div className="menu">
+            {header}
+            {ahead}
+            {board}
+            {guest ? !step && <GuestLinks menu={menu} navigate={navigate} /> : footer}
+          </div>
+        )}
+        {failed && (step || guest) && (
+          <button className="retryMenu" onClick={() => reload((x) => x + 1)}>
+            Couldn’t refresh. Try again
+          </button>
+        )}
+        {!guest && (
+          <BaristaDot
+            onOpen={() => router.push(mode === 'bar' ? '/barista?from=bar' : '/barista')}
+            palette={palette}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PreviewPane({
+  drinkName,
+  mode,
+  palette,
+  onCustomize,
+  onDismiss,
+}: {
+  drinkName: string;
+  mode: 'cafe' | 'bar';
+  palette: typeof COLORS.cafe;
+  onCustomize: () => void;
+  onDismiss: () => void;
+}) {
+  const cocktail = mode === 'bar' ? COCKTAILS.find((c) => c.name === drinkName) : null;
+  const coffee = mode === 'cafe' ? DRINKS.find((d) => d.name === drinkName) : null;
+  const cocktailRecipe = cocktail ? COCKTAIL_RECIPES[cocktail.name] : null;
+  const coffeeRecipe = coffee ? RECIPES[coffee.name] : null;
+
+  if (!cocktail && !coffee) return null;
+
+  const displayName = (cocktail?.name ?? coffee?.name ?? '').toLowerCase();
+  const tagline = cocktail?.note ?? coffee?.note ?? '';
+
+  return (
+    <div
+      style={{
+        padding: '12px 4px',
+        animation: 'previewFadeIn 350ms cubic-bezier(0.4, 0, 0.2, 1)',
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <p
+            style={{
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: '10px',
+              letterSpacing: '0.25em',
+              color: palette.brass,
+              textTransform: 'uppercase',
+              margin: '0 0 4px',
+              opacity: 0.7,
+            }}
+          >
+            selected
+          </p>
+          <h2
+            style={{
+              fontFamily: "'Fraunces', serif",
+              fontWeight: 300,
+              fontSize: '40px',
+              color: palette.cream,
+              margin: 0,
+              letterSpacing: '-0.02em',
+              lineHeight: 1.05,
+            }}
+          >
+            {displayName}
+          </h2>
+          <p
+            style={{
+              fontStyle: 'italic',
+              fontSize: '14px',
+              color: palette.brass,
+              opacity: 0.8,
+              margin: '6px 0 0',
+            }}
+          >
+            {tagline}
+          </p>
+        </div>
+        <button
+          onClick={onDismiss}
+          aria-label="dismiss"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: palette.brass,
+            fontSize: '20px',
+            cursor: 'pointer',
+            padding: '4px 8px',
+            opacity: 0.5,
+            lineHeight: 1,
+          }}
+        >
+          ×
+        </button>
+      </div>
+
+      {cocktailRecipe && (
+        <>
+          <div
+            style={{
+              marginTop: '20px',
+              paddingTop: '16px',
+              borderTop: `1px solid ${palette.brass}22`,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+            }}
+          >
+            <Art name={drinkName} size={48} color={palette.brass} />
+            <div>
+              <p
+                style={{
+                  fontFamily: "'Geist Mono', monospace",
+                  fontSize: '10px',
+                  letterSpacing: '0.2em',
+                  color: palette.brass,
+                  textTransform: 'uppercase',
+                  margin: 0,
+                  opacity: 0.7,
+                }}
+              >
+                glassware
+              </p>
+              <p style={{ margin: '2px 0 6px', fontSize: '14px', color: palette.cream }}>
+                {cocktailRecipe.glassLabel}
+              </p>
+              <p
+                style={{
+                  fontFamily: "'Geist Mono', monospace",
+                  fontSize: '10px',
+                  letterSpacing: '0.2em',
+                  color: palette.brass,
+                  textTransform: 'uppercase',
+                  margin: 0,
+                  opacity: 0.7,
+                }}
+              >
+                garnish
+              </p>
+              <p style={{ margin: '2px 0 0', fontSize: '14px', color: palette.cream }}>
+                {cocktailRecipe.garnish}
+              </p>
+            </div>
+          </div>
+
+          <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: `1px solid ${palette.brass}22` }}>
+            <p
+              style={{
+                fontFamily: "'Geist Mono', monospace",
+                fontSize: '10px',
+                letterSpacing: '0.2em',
+                color: palette.brass,
+                textTransform: 'uppercase',
+                margin: '0 0 8px',
+                opacity: 0.7,
+              }}
+            >
+              ingredients
+            </p>
+            <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+              {cocktailRecipe.ingredients.map((ing, i) => (
+                <li
+                  key={i}
+                  style={{
+                    fontSize: '13px',
+                    color: palette.cream,
+                    padding: '4px 0',
+                    opacity: 0.9,
+                  }}
+                >
+                  ·{' '}
+                  {ing
+                    .replace(/^[\d¼½¾⅓⅔⅛]+[-–\s\d¼½¾⅓⅔⅛]*\s*(oz|ml|tsp|tbsp|dashes|dash|drops|drop)?\s*/i, '')
+                    .trim()}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+
+      {coffeeRecipe && (
+        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: `1px solid ${palette.brass}22` }}>
+          <span style={{ float: 'right' }}>
+            <Art name={drinkName} size={54} color={palette.brass} />
+          </span>{' '}
+          <p
+            style={{
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: '10px',
+              letterSpacing: '0.2em',
+              color: palette.brass,
+              textTransform: 'uppercase',
+              margin: '0 0 8px',
+              opacity: 0.7,
+            }}
+          >
+            {drinkName === 'DRIP COFFEE' ? 'pour-over' : 'ratio · ' + coffeeRecipe.ratio}
+          </p>
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+            {coffeeRecipe.base.map((ing, i) => {
+              const label = /^double shot/i.test(ing)
+                ? 'espresso'
+                : ing
+                    .replace(/^[\d¼½¾⅓⅔⅛]+[-–\s\d¼½¾⅓⅔⅛]*\s*(oz|ml|tsp|tbsp|dashes|dash|drops|drop)?\s*/i, '')
+                    .trim();
+              return (
+                <li
+                  key={i}
+                  style={{
+                    fontSize: '13px',
+                    color: palette.cream,
+                    padding: '4px 0',
+                    opacity: 0.9,
+                  }}
+                >
+                  · {label}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      <button
+        onClick={onCustomize}
+        style={{
+          width: '100%',
+          marginTop: '24px',
+          background: palette.cream,
+          color: palette.bg,
+          border: 'none',
+          padding: '14px',
+          fontFamily: "'Geist Mono', monospace",
+          fontSize: '12px',
+          letterSpacing: '0.25em',
+          fontWeight: 600,
+          textTransform: 'uppercase',
+          borderRadius: '2px',
+          cursor: 'pointer',
+        }}
+      >
+        customize order →
+      </button>
+
+      <style>{`
+        @keyframes previewFadeIn {
+          from { opacity: 0; transform: translateX(8px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BaristaDot — long-press the brass shaker to enter /barista
+// ─────────────────────────────────────────────────────────────────────────────
+function BaristaDot({ onOpen, palette }: { onOpen: () => void; palette: { brass: string } }) {
+  const [pressing, setPressing] = useState(false);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const startPress = () => {
+    setPressing(true);
+    pressTimer.current = setTimeout(() => {
+      onOpen();
+      setPressing(false);
+    }, 350); // long-press = 350ms
+  };
+
+  const cancelPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+    setPressing(false);
+  };
+
+  return (
+    <button
+      onPointerDown={startPress}
+      onPointerUp={cancelPress}
+      onPointerLeave={cancelPress}
+      onPointerCancel={cancelPress}
+      aria-label="barista access (long press)"
+      style={{
+        position: 'fixed',
+        bottom: 'var(--maker-bottom,14px)',
+        right: '14px',
+        width: '44px',
+        height: '44px',
+        borderRadius: '50%',
+        background: 'transparent',
+        border: 'none',
+        padding: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'pointer',
+        zIndex: 50,
+        WebkitTapHighlightColor: 'transparent',
+        touchAction: 'manipulation',
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
+        WebkitTouchCallout: 'none',
+      }}
+    >
+      <span
+        style={{
+          opacity: pressing ? 0.9 : 0.35,
+          transform: pressing ? 'scale(1.15)' : 'none',
+          transition: 'all .2s ease',
+        }}
+      >
+        <Art name="access" size={20} color={palette.brass} />
+      </span>
+    </button>
+  );
+}

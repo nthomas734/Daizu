@@ -38,10 +38,13 @@ export async function DELETE(
   const { id } = await params;
   const byCustomer = req.nextUrl.searchParams.get('by') === 'customer';
   const sb = supabaseAdmin();
-  const { data: gone, error } = await sb.from('daizu_orders').delete().eq('id', id).select().maybeSingle();
+  const query=sb.from('daizu_orders').delete().eq('id',id);
+  if (byCustomer) query.in('status', ['received', 'scheduled']);
+  const {data:gone,error}=await query.select().maybeSingle()
   if (error) {
     return NextResponse.json({ error: 'delete_failed' }, { status: 500 });
   }
+  if (byCustomer && !gone) return NextResponse.json({error:'already_started'},{status:409});
   if (byCustomer && gone) {
     const emoji = gone.category === 'bar' ? '🍸' : '☕';
     await sendToRole(

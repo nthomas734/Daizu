@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import {resolveSpecial} from '@/lib/service-server';
 import { sendPushover } from '@/lib/pushover';
 import { sendToRole } from '@/lib/push-server';
 import { askPush, readMornings } from '@/lib/ahead-server';
@@ -35,6 +36,13 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const sb = supabaseAdmin();
   const isCocktail = body.category === 'bar';
+  const special=body.special?await resolveSpecial(body):null;
+  if(body.special&&!special)return NextResponse.json({error:'sold_out'},{status:409});
+  if(special&&special.kind!=='recipe'){body.quantity=1;body.strength='standard'}
+  if(body.drink==='DRIP COFFEE'&&!isCocktail){
+    body.temp='hot';body.milk=null;
+    body.extras=(body.extras||[]).filter((x:string)=>x!=='extra_shot')
+  }
 
   // Order ahead: a cafe drink for the morning waits as 'scheduled' until
   // it's time to make it (lib/ahead.ts). Only a time still to come counts.
@@ -47,6 +55,7 @@ export async function POST(req: NextRequest) {
     customer:  body.customer || body.name || 'Dez',
     category:  body.category || 'cafe',
     drink:     body.drink,
+    ...(special?{special}:{}),
     temp:      isCocktail ? null : body.temp,
     milk:      isCocktail ? null : (body.milk ?? null),
     syrups:    isCocktail ? [] : (body.syrups || []),
@@ -69,6 +78,7 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (error || !data) {
+    if(error?.code==='P0001')return NextResponse.json({error:'sold_out'},{status:409});
     console.error('orders POST failed:', error);
     return NextResponse.json({ error: 'create_failed' }, { status: 500 });
   }

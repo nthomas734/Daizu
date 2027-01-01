@@ -20,6 +20,7 @@ export async function PATCH(
     .from('daizu_orders')
     .update({ status: body.status })
     .eq('id', id)
+    .in('status',['received','brewing'])
     .select()
     .single();
 

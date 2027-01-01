@@ -1,3 +1,4 @@
+import '@/components/board/details.css';
 import type { Metadata, Viewport } from 'next';
 import { RegisterSW } from '@/components/RegisterSW';
 import { UpdateBanner } from '@/components/UpdateBanner';

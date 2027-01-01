@@ -3,7 +3,9 @@
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/Logo';
-import { GlassIcon } from '@/components/GlassIcon';
+import {DripMethod,OutButton,PourInfo} from '@/components/Inventory'
+import {brewMethod} from '@/lib/menu'
+import { Art } from '@/components/GlassIcon';
 import { useViewport } from '@/lib/useViewport';
 import {
   COCKTAIL_RECIPES,
@@ -35,6 +37,7 @@ export default function BaristaOrderPage({
     return () => window.removeEventListener('resize', update);
   }, []);
   const isLargeTablet = isTablet && screenW >= 1200;
+  const [two,toggle]=useState(false);
   const [order, setOrder] = useState<Order | null>(null);
   const [readyPhrase, setReadyPhrase] = useState<{ jp: string; en: string } | null>(null);
 
@@ -89,7 +92,7 @@ export default function BaristaOrderPage({
   const isCocktail =
     order?.category === 'bar' ||
     (!!order && COCKTAILS.some((c) => c.name === order.drink));
-  const palette = isCocktail ? COLORS.bar : COLORS.cafe;
+  const palette = isCocktail && !order?.special ? COLORS.bar : COLORS.cafe;
 
   if (gone) {
     return (
@@ -124,7 +127,11 @@ export default function BaristaOrderPage({
     );
   }
 
-  const beanRecipe = isCocktail ? null : recipe;
+  const drip=order.drink==='DRIP COFFEE';
+  const book=order.special?.kind==='recipe'?order.special:null
+  const pour=order.special&&order.special.kind!=='recipe'?order.special:null
+  const espresso=!isCocktail&&!drip&&(!book||book.espresso)
+  const beanRecipe = espresso ? recipe : null;
 
   // How many of this drink — drives the recipe-scaling hints below.
   // Defaults to 1 (no scaling) for anything without an explicit quantity.
@@ -133,9 +140,25 @@ export default function BaristaOrderPage({
   // Build ingredients + steps depending on category
   let fullIngredients: string[];
   let steps: string[];
-  let cocktailRecipe = isCocktail ? COCKTAIL_RECIPES[order.drink] : null;
+  const cocktailRecipe = isCocktail&&!order.special ? COCKTAIL_RECIPES[order.drink] : null;
 
-  if (isCocktail && cocktailRecipe) {
+  const glass = book ? {
+    glass: book.glass,
+    glassLabel: new Map([['coupe','chilled coupe'],['rocks','rocks glass'],['highball','highball, lots of ice'],['mug','warm mug']]).get(book.glass) || book.glass,
+    garnish: book.garnish || '—'
+  } : cocktailRecipe;
+  if(pour){fullIngredients=[];steps=[]}
+  else if(book){
+    fullIngredients=book.ingredients.map(i=>{
+      const amount=i.spirit?i.amount.replace(/^2 oz/,STRENGTH_TO_OZ[order.strength||'standard']):i.amount
+      const label = i.name.toLowerCase();
+      const name = label === 'milk' && order.milk
+        ? (order.temp === 'iced' ? 'cold ' : '') + order.milk + ' milk'
+        : /oz$/.test(amount) && (label === 'lemon' || label === 'lime') ? i.name + ' juice' : i.name;
+      return [amount,name,i.optional?'(optional)':''].filter(Boolean).join(' ')
+    })
+    steps=book.method
+  }else if (isCocktail && cocktailRecipe) {
     // Adjust the spirit pour amount based on strength
     const baseOz = STRENGTH_TO_OZ[order.strength || 'standard'];
     fullIngredients = cocktailRecipe.ingredients.map((ing) => {
@@ -151,7 +174,7 @@ export default function BaristaOrderPage({
     }
     steps = cocktailRecipe.steps;
   } else {
-    const recipe = RECIPES[order.drink] || RECIPES.LATTE;
+    const recipe = drip?brewMethod(two):RECIPES[order.drink] || RECIPES.LATTE;
     const bagRecipe = beanRecipe;
     const oz = PUMPS_TO_OZ[order.sweetness] || '½ oz';
     const shotLine = bagRecipe
@@ -180,7 +203,7 @@ export default function BaristaOrderPage({
       const res = await fetch(`/api/orders/${id}/ready`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(recipe && !isCocktail && shotSecs != null ? { seconds: shotSecs } : {}),
+        body: JSON.stringify(recipe && espresso && shotSecs != null ? { seconds: shotSecs } : {}),
       });
       if (res.status === 404) { setGone(true); return; }
       const data = await res.json();
@@ -202,9 +225,11 @@ export default function BaristaOrderPage({
       <p style={{ fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.25em', color: palette.surface, opacity: 0.6, textTransform: 'uppercase', margin: 0 }}>
         order · {timeAgo(order.created_at)} · for {order.customer}
       </p>
-      <h2 style={{ fontFamily: "'Fraunces', serif", fontWeight: 300, fontSize: '40px', margin: '4px 0 0', letterSpacing: '-0.02em', color: palette.bg, lineHeight: 1 }}>
-        {order.drink.toLowerCase()}
+      {drip && <span className="brewerArt"><Art name={two?'chemex':'DRIP COFFEE'}/></span>}
+      <h2 style={{ overflowWrap:'anywhere', fontFamily: "'Fraunces', serif", fontWeight: 300, fontSize: '40px', margin: '4px 0 0', letterSpacing: '-0.02em', color: palette.bg, lineHeight: 1 }}>
+        {pour ? order.drink : order.drink.toLowerCase()}
       </h2>
+      {book && <p style={{fontSize:15,lineHeight:1.5,opacity:.85,margin:'10px 0 0'}}>{book.blurb}</p>}
       <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
         {!isCocktail && (
           <>
@@ -222,17 +247,20 @@ export default function BaristaOrderPage({
           </>
         )}
       </div>
-      {isCocktail && cocktailRecipe && (
+      {isCocktail && glass && (
         <div style={{ marginTop: '14px', padding: '14px 16px', background: palette.bg, color: palette.cream, borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <GlassIcon type={cocktailRecipe.glass} size={44} color={palette.brass} stroke={2} />
+          <Art name={glass.glass} size={44} color={palette.brass} />
           <div>
             <p style={{ margin: 0, fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.2em', color: palette.brass, textTransform: 'uppercase' }}>glassware</p>
-            <p style={{ margin: '2px 0 6px', fontSize: '14px' }}>{cocktailRecipe.glassLabel}</p>
+            <p style={{ margin: '2px 0 6px', fontSize: '14px' }}>{glass.glassLabel}</p>
             <p style={{ margin: 0, fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.2em', color: palette.brass, textTransform: 'uppercase' }}>garnish</p>
-            <p style={{ margin: '2px 0 0', fontSize: '14px' }}>{cocktailRecipe.garnish}</p>
+            <p style={{ margin: '2px 0 0', fontSize: '14px' }}>{glass.garnish}</p>
           </div>
         </div>
       )}
+      {drip&&<DripMethod id={order.id} two={two} toggle={toggle}/>}
+      {pour&&<PourInfo pour={pour}/>}
+      {book?.source_book && <p>{[book.source_book,book.source_page].filter(Boolean).join(' · ')}</p>}
       {order.notes && (
         <div style={{ marginTop: '14px', padding: '12px 16px', background: `${palette.bg}0D`, color: palette.bg, borderRadius: '12px', border: `0.5px solid ${palette.bg}22`, fontSize: '13px', fontStyle: 'italic' }}>
           &quot;{order.notes}&quot;
@@ -241,7 +269,7 @@ export default function BaristaOrderPage({
     </div>
   );
 
-  const bagBlock = !isCocktail && bag ? (
+  const bagBlock = espresso && bag ? (
     <div style={{ marginBottom: '20px', background: '#fff', border: `1px solid ${palette.bg}14`, borderRadius: '14px', padding: '14px' }}>
       <p style={{ margin: '0 0 6px', fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#8A6D3B' }}>
         {[bag.name.toLowerCase(), dayOff(bag) != null ? `day ${dayOff(bag)}` : null, recipe ? 'recipe' : 'no recipe yet'].filter(Boolean).join(' · ')}
@@ -260,7 +288,7 @@ export default function BaristaOrderPage({
     </div>
   ) : null;
 
-  const ingredientsBlock = (
+  const ingredientsBlock = !pour&&(
     <Section title="ingredients" palette={palette}>
       <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
         {fullIngredients.map((ing, i) => {
@@ -268,7 +296,8 @@ export default function BaristaOrderPage({
           return (
             <li key={i} style={{ padding: '13px 0', borderBottom: i < fullIngredients.length - 1 ? `1px solid ${palette.bg}11` : 'none', fontFamily: "'Manrope', sans-serif", fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span style={{ color: palette.brass, fontFamily: "'Geist Mono', monospace", fontSize: '11px' }}>{String(i + 1).padStart(2, '0')}</span>
-              <span>{ing}</span>
+              <span style={{minWidth:0,overflowWrap:'anywhere'}}>{ing}</span>
+              {book&&!book.ingredients[i].optional&&['received','brewing'].includes(order.status)&&<OutButton ticket={order.id} id={book.ingredients[i].id} close={()=>router.push('/barista')}/>}
               {hint && <span style={{ color: palette.accent, fontFamily: "'Geist Mono', monospace", fontSize: '12px', fontWeight: 600 }}>→ {hint}</span>}
             </li>
           );
@@ -277,8 +306,8 @@ export default function BaristaOrderPage({
     </Section>
   );
 
-  const recipeBlock = (
-    <Section title={isCocktail ? 'recipe' : `recipe · ${(RECIPES[order.drink] || RECIPES.LATTE).ratio}`} palette={palette}>
+  const recipeBlock = !pour&&(
+    <Section title={isCocktail||book||drip ? 'recipe' : `recipe · ${(RECIPES[order.drink] || RECIPES.LATTE).ratio}`} palette={palette}>
       <ol style={{ margin: 0, padding: 0, listStyle: 'none' }}>
         {steps.map((step, i) => (
           <li key={i} style={{ padding: '12px 0', borderBottom: i < steps.length - 1 ? `1px solid ${palette.bg}11` : 'none', display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
@@ -303,7 +332,7 @@ export default function BaristaOrderPage({
         borderTop: `0.5px solid ${palette.bg}1A`,
       }}
     >
-      {!isCocktail && recipe && shotSecs != null && (
+      {espresso && recipe && shotSecs != null && (
         <div style={{ maxWidth: isTablet ? '560px' : '448px', margin: '0 auto 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
           {!timeOpen ? (
             <button
@@ -390,7 +419,7 @@ export default function BaristaOrderPage({
             daizu
           </span>
         </div>
-        <span
+        {!pour && <span
           style={{
             background: order.status === 'brewing' ? palette.brass : palette.accent,
             color: palette.cream,
@@ -403,7 +432,7 @@ export default function BaristaOrderPage({
           }}
         >
           ● {order.status === 'brewing' && isCocktail ? 'mixing' : order.status}
-        </span>
+        </span>}
       </div>
 
     <div

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {Art} from '@/components/GlassIcon';
+import {Inventory} from '@/components/Inventory';
 import { Logo } from '@/components/Logo';
 import { SwipeRow } from '@/components/SwipeRow';
 import {
@@ -76,142 +78,8 @@ const getDrinkColor = (drink: string) => DRINK_COLORS[drink] ?? '#C8A97E';
 // ─────────────────────────────────────────────────────────────────────────────
 // POS icon component — brass-line SVG illustrations per drink
 // ─────────────────────────────────────────────────────────────────────────────
-function PosIcon({ type }: { type: string }) {
-  const c = '#C8A97E';
-  const p = { fill: 'none' as const, stroke: c, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+function PosIcon({type}:{type:string}){return <Art name={type} size={72} color="#c8a97e"/>}
 
-  // Shared shapes
-  const slimCoupe = <path d="M 10,3 Q 14,28 28,32 Q 42,28 46,3 Z" {...p} strokeWidth={2.5} />;
-  const coupeSystem = <g>
-    {slimCoupe}
-    <line x1={28} y1={32} x2={28} y2={50} {...p} strokeWidth={2.5} />
-    <line x1={19} y1={50} x2={37} y2={50} {...p} strokeWidth={2.5} />
-  </g>;
-  const tallGlass = <path d="M 20,2 L 36,2 L 34,54 L 22,54 Z" {...p} strokeWidth={2.5} />;
-  const rocksGlass = <path d="M 6,3 L 50,3 L 46,53 L 10,53 Z" {...p} strokeWidth={2.5} />;
-  const wideCup = <g>
-    <path d="M 10,24 L 46,24 L 44,50 L 12,50 Z" {...p} strokeWidth={2.5} />
-    <path d="M 46,30 Q 52,30 52,38 Q 52,46 46,46" {...p} strokeWidth={2} />
-    <ellipse cx={28} cy={52} rx={20} ry={3} {...p} strokeWidth={1.5} />
-  </g>;
-
-  const icons: Record<string, React.ReactNode> = {
-    // ── Cocktails ─────────────────────────────────────────────────────────────
-    'OLD FASHIONED': <g>
-      {rocksGlass}
-      <rect x={14} y={22} width={27} height={20} rx={2} {...p} strokeWidth={2} />
-      <line x1={14} y1={22} x2={21} y2={16} {...p} strokeWidth={1.5} />
-      <line x1={41} y1={22} x2={48} y2={16} {...p} strokeWidth={1.5} />
-      <line x1={21} y1={16} x2={48} y2={16} {...p} strokeWidth={1.5} />
-    </g>,
-
-    'GIN & TONIC': <g>
-      {tallGlass}
-      <circle cx={43} cy={8} r={7} {...p} strokeWidth={2} />
-      <line x1={43} y1={1} x2={43} y2={15} {...p} strokeWidth={1.5} />
-      <line x1={36} y1={8} x2={50} y2={8} {...p} strokeWidth={1.5} />
-    </g>,
-
-    'DAIQUIRI': coupeSystem,
-
-    'ESPRESSO TINI': <g>
-      {coupeSystem}
-      <ellipse cx={21} cy={13} rx={4} ry={2.2} {...p} strokeWidth={1.5} />
-      <ellipse cx={28} cy={9}  rx={4} ry={2.2} {...p} strokeWidth={1.5} />
-      <ellipse cx={35} cy={13} rx={4} ry={2.2} {...p} strokeWidth={1.5} />
-    </g>,
-
-    'GOLD COAST': <g>
-      {coupeSystem}
-      <path d="M 28,10 L 30,16 L 37,16 L 31,20 L 34,27 L 28,23 L 22,27 L 25,20 L 19,16 L 26,16 Z" {...p} strokeWidth={1.5} />
-    </g>,
-
-    'GARDEN MULE': <g>
-      <path d="M 7,8 L 7,52 L 41,52 L 41,8 Z" {...p} strokeWidth={2.5} />
-      <path d="M 41,18 Q 52,18 52,32 Q 52,46 41,46" {...p} strokeWidth={2.5} />
-      <circle cx={17} cy={7} r={3.5} {...p} strokeWidth={1.5} />
-      <circle cx={24} cy={3} r={3.5} {...p} strokeWidth={1.5} />
-      <circle cx={31} cy={7} r={3.5} {...p} strokeWidth={1.5} />
-    </g>,
-
-    'NEGRONI': <g>
-      {rocksGlass}
-      {/* expressed orange peel curl */}
-      <path d="M 21,14 Q 30,8 35,17 Q 40,26 35,33" {...p} strokeWidth={2} />
-      <circle cx={35} cy={33} r={4} {...p} strokeWidth={1.5} />
-      <path d="M 32,36 Q 30,42 28,46" {...p} strokeWidth={1.5} />
-    </g>,
-
-    'HOUSE HIGHBALL': <g>
-      {tallGlass}
-      <line x1={32} y1={6} x2={46} y2={1} stroke={c} strokeWidth={2} strokeLinecap="round" />
-      <path d="M 36,2 Q 46,2 46,10 Q 46,18 36,18" {...p} strokeWidth={1.5} />
-    </g>,
-
-    // ── Coffee ────────────────────────────────────────────────────────────────
-    'ESPRESSO': <g>
-      <ellipse cx={28} cy={48} rx={18} ry={3.5} {...p} strokeWidth={2} />
-      <path d="M 18,28 L 38,28 L 36,46 L 20,46 Z" {...p} strokeWidth={2.5} />
-      <path d="M 38,32 Q 44,32 44,38 Q 44,43 38,43" {...p} strokeWidth={2} />
-      <ellipse cx={28} cy={28} rx={10} ry={2.5} {...p} strokeWidth={1.5} />
-    </g>,
-
-    'LONG BLACK': <g>
-      <path d="M 6,30 Q 6,50 28,50 Q 50,50 50,30 L 6,30 Z" {...p} strokeWidth={2.5} />
-      <path d="M 50,34 Q 54,34 54,42 Q 54,48 50,48" {...p} strokeWidth={2} />
-      <ellipse cx={28} cy={52} rx={22} ry={3} {...p} strokeWidth={1.5} />
-      <path d="M 28,22 Q 30,16 28,12" {...p} strokeWidth={1.5} />
-    </g>,
-
-    'AMERICANO': <g>
-      <path d="M 14,18 L 42,18 L 40,50 L 16,50 Z" {...p} strokeWidth={2.5} />
-      <path d="M 42,24 Q 48,24 48,32 Q 48,42 42,42" {...p} strokeWidth={2} />
-      <path d="M 22,12 Q 24,6 22,2"  {...p} strokeWidth={1.5} />
-      <path d="M 32,10 Q 34,4 32,1"  {...p} strokeWidth={1.5} />
-    </g>,
-
-    'CORTADO': <g>
-      <path d="M 18,28 L 38,28 L 36,50 L 20,50 Z" {...p} strokeWidth={2.2} />
-      <line x1={20} y1={38} x2={36} y2={38} {...p} strokeWidth={1.5} />
-      <circle cx={25} cy={38} r={1.8} fill={c} stroke="none" />
-      <circle cx={28} cy={38} r={1.8} fill={c} stroke="none" />
-      <circle cx={31} cy={38} r={1.8} fill={c} stroke="none" />
-    </g>,
-
-    'FLAT WHITE': <g>
-      {wideCup}
-      <path d="M 16,36 Q 20,30 24,36 Q 28,42 32,36 Q 36,30 40,36" {...p} strokeWidth={1.5} />
-    </g>,
-
-    'CAPPUCCINO': <g>
-      {/* cup sides + bottom only — no top line so dome arc connects cleanly */}
-      <path d="M 8,26 L 10,50 L 46,50 L 48,26" {...p} strokeWidth={2.2} />
-      <path d="M 48,32 Q 54,32 54,40 Q 54,46 48,46" {...p} strokeWidth={2} />
-      <ellipse cx={28} cy={52} rx={22} ry={3} {...p} strokeWidth={1.5} />
-      {/* foam dome arc — connects exactly to cup top edges */}
-      <path d="M 8,26 A 20,13 0 0 1 48,26" {...p} strokeWidth={2.2} />
-      <circle cx={28} cy={19} r={4} {...p} strokeWidth={1.5} />
-    </g>,
-
-    'LATTE': <g>
-      <path d="M 12,14 L 44,14 L 42,50 L 14,50 Z" {...p} strokeWidth={2.5} />
-      <path d="M 44,20 Q 50,20 50,30 Q 50,42 44,42" {...p} strokeWidth={2} />
-      <ellipse cx={28} cy={52} rx={20} ry={3} {...p} strokeWidth={1.5} />
-      <path d="M 20,28 Q 24,22 28,28 Q 32,34 36,28" {...p} strokeWidth={1.5} />
-      <path d="M 24,36 Q 26,32 28,36 Q 30,40 32,36" {...p} strokeWidth={1.5} />
-    </g>,
-  };
-
-  return (
-    <svg viewBox="0 0 56 56" width={72} height={72} style={{ overflow: 'visible' }}>
-      {icons[type] ?? null}
-    </svg>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Main hub page
-// ─────────────────────────────────────────────────────────────────────────────
 export default function BaristaHubPage() {
   const router = useRouter();
   const palette = COLORS.cafe;
@@ -370,6 +238,7 @@ export default function BaristaHubPage() {
         {tab === 'more' && (
           <>
             <StatsBody palette={palette} outOfStock={outOfStock} isTablet={isTablet} />
+            <Inventory/>
             <SettingsBody outOfStock={outOfStock} onToggle={toggleStock} batches={batches} onLogBatch={logBatch} palette={palette} />
           </>
         )}
@@ -417,17 +286,10 @@ export default function BaristaHubPage() {
 
 /** Thin brass line icons for the bottom bar (tab icon mockups, option A). */
 function TabIcon({ id }: { id: Tab }) {
+  if(id==="queue")return <Art name="queue" size={22}/>
   const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ display: 'block' }}>
-      {id === 'queue' && (
-        <g {...line}>
-          <path d="M3 4.5h18" />
-          <rect x="4.5" y="4.5" width="4.5" height="8" rx="0.8" />
-          <rect x="10.5" y="4.5" width="4.5" height="11" rx="0.8" />
-          <rect x="16.5" y="4.5" width="3" height="6" rx="0.8" />
-        </g>
-      )}
       {id === 'order' && (
         <g {...line}>
           <path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z" />
@@ -594,7 +456,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
             {pill('strong', strength === 'strong', () => setStrength('strong'))}
           </div>
         </div>
-      ) : (
+      ) : selected.name==='DRIP COFFEE'?null:(
         <div style={{ marginBottom: '14px' }}>
           <p style={labelStyle}>temperature</p>
           <div style={{ display: 'flex', gap: '6px' }}>
@@ -605,7 +467,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
       )}
 
       {/* quantity */}
-      <div style={{ marginBottom: '14px' }}>
+      {selected.name!=="DRIP COFFEE"&&<div style={{ marginBottom: '14px' }}>
         <p style={labelStyle}>quantity</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button onClick={() => setQty(Math.max(1, qty - 1))} disabled={qty <= 1} style={{ width: 44, height: 44, border: `0.5px solid ${palette.bg}22`, borderRadius: '8px', background: 'none', fontSize: '17px', cursor: qty <= 1 ? 'default' : 'pointer', color: palette.bg, opacity: qty <= 1 ? 0.4 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>−</button>
@@ -613,7 +475,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
           <button onClick={() => setQty(Math.min(4, qty + 1))} disabled={qty >= 4} style={{ width: 44, height: 44, border: `0.5px solid ${palette.bg}22`, borderRadius: '8px', background: 'none', fontSize: '17px', cursor: qty >= 4 ? 'default' : 'pointer', color: palette.bg, opacity: qty >= 4 ? 0.4 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>+</button>
           {qty > 1 && <span style={{ fontSize: '12px', color: `${palette.bg}55`, fontStyle: 'italic' }}>{qty} drinks</span>}
         </div>
-      </div>
+      </div>}
 
       {/* name */}
       <div style={{ marginBottom: '12px' }}>
@@ -624,7 +486,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
       {/* one optional line: "oat" for a guest, "less ice". Shows on the queue card */}
       <div style={{ marginBottom: '12px' }}>
         <p style={labelStyle}>note</p>
-        <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={selected.cat === 'bar' ? 'optional · less sweet, no garnish' : 'optional · oat, less ice'} maxLength={140} style={{ width: '100%', boxSizing: 'border-box', border: `0.5px solid ${palette.bg}22`, borderRadius: '8px', padding: '12px 10px', fontSize: '16px', background: '#fff', color: palette.bg, outline: 'none', fontFamily: "'Manrope', sans-serif" }} />
+        <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={selected.name==='DRIP COFFEE'?'optional · a splash of milk':selected.cat === 'bar' ? 'optional · less sweet, no garnish' : 'optional · oat, less ice'} maxLength={140} style={{ width: '100%', boxSizing: 'border-box', border: `0.5px solid ${palette.bg}22`, borderRadius: '8px', padding: '12px 10px', fontSize: '16px', background: '#fff', color: palette.bg, outline: 'none', fontFamily: "'Manrope', sans-serif" }} />
       </div>
 
       <button onClick={handleSubmit} disabled={submitting} style={{ width: '100%', padding: '13px', minHeight: '52px', background: palette.bg, color: palette.cream, border: 'none', borderRadius: '10px', fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.22em', textTransform: 'uppercase', cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.7 : 1 }}>
@@ -668,7 +530,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
       {/* tablet: two-column grid + panel | phone: grid then panel below */}
       {isTablet ? (
         <div style={{ display: 'grid', gridTemplateColumns: selected && !sent ? '1fr 380px' : '1fr', gap: '20px', alignItems: 'start', transition: 'grid-template-columns 300ms ease' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: selected && !sent ? 'repeat(auto-fit,minmax(max(92px,22%),1fr))' : 'repeat(4, minmax(0,1fr))', gap: '8px', alignContent:'start' }}>
             {items.map((item) => (
               tile(item)
             ))}
@@ -759,7 +621,7 @@ function QueueBody({ active, palette, onPick, onReady, onDelete, onClearAll }: {
                         <span style={{ fontWeight: 600, opacity: 0.8 }}>{order.customer}</span>
                         {' · '}
                         {order.category === 'bar' ? (
-                          <>{order.strength || 'standard'}{order.spirit && ` · ${order.spirit}`}</>
+                          <>{order.special?.kind==='beer'?'one beer':order.special?.kind==='wine'?'one glass':order.strength || 'standard'}{order.spirit && ` · ${order.spirit}`}</>
                         ) : (
                           <>{order.temp}{order.milk && ` · ${order.milk}`}{order.syrups?.length > 0 && ` · ${order.syrups.join(', ')}`}{cafeExtras(order)}</>
                         )}

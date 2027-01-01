@@ -2,6 +2,7 @@
 
 import { use, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {Art} from '@/components/GlassIcon';
 import { currentEndpoint } from '@/lib/push';
 import {
   COCKTAILS,
@@ -41,6 +42,7 @@ export default function CustomizePage({
 
   const palette = isCocktail ? COLORS.bar : COLORS.cafe;
   const isMilkDrink = !isCocktail && MILK_DRINKS.includes(drinkName);
+  const drip=drinkName==='DRIP COFFEE';
   const isHighball = drinkName === 'HOUSE HIGHBALL';
 
   const [favorites, setFavorites] = useState<Favorite[]>([]);
@@ -136,12 +138,12 @@ export default function CustomizePage({
       if (fav.quantity) setQuantity(fav.quantity);
       if (fav.spirit) setSpirit(fav.spirit);
     } else {
-      setTemp(fav.temp);
+      setTemp(drip?'hot':fav.temp);
       const favMilk = fav.milk ?? (isMilkDrink ? 'whole' : null);
       setMilk(favMilk && off.milks.includes(favMilk) ? MILKS.find((m) => !off.milks.includes(m.id))?.id ?? favMilk : favMilk);
       setSyrups((fav.syrups || []).filter((x) => !off.syrups.includes(x)));
       setSweetness(fav.sweetness || 'normal');
-      setExtras(fav.extras || []);
+      setExtras((fav.extras || []).filter(x=>!drip||x!=='extra_shot'));
     }
     setNotes(fav.notes || '');
     if (fav.customer) setName(fav.customer);
@@ -229,9 +231,9 @@ export default function CustomizePage({
   }
 
   return (
-    <div
+    <div className="orderForm"
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: palette.bg,
         color: palette.cream,
         fontFamily: "'Manrope', system-ui, sans-serif",
@@ -240,7 +242,8 @@ export default function CustomizePage({
     >
       <div
         style={{
-          padding: '20px 20px calc(140px + env(safe-area-inset-bottom))',
+          containerType:'inline-size',boxSizing:'border-box',
+          padding: 'max(20px,env(safe-area-inset-top)) 20px calc(150px + env(safe-area-inset-bottom))',
           maxWidth: '480px',
           margin: '0 auto',
         }}
@@ -249,8 +252,8 @@ export default function CustomizePage({
         ← back
       </button>
 
-      <div style={{ marginTop: '12px', marginBottom: '28px' }}>
-        <p style={miniLabel(palette)}>customizing</p>
+      <div className="drinkTitle"><div>
+        <p style={{...miniLabel(palette),margin:0}}>customizing</p>
         <h2
           style={{
             fontFamily: "'Fraunces', serif",
@@ -273,7 +276,7 @@ export default function CustomizePage({
           }}
         >
           {drink.note}
-        </p>
+        </p></div><Art name={drinkName} color={palette.brass}/>
       </div>
 
       {matchingFavorites.length > 0 && (
@@ -294,6 +297,7 @@ export default function CustomizePage({
       <Section label="name" palette={palette}>
         <input
           type="text"
+          aria-label="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Dez"
@@ -302,7 +306,7 @@ export default function CustomizePage({
             boxSizing: 'border-box',
             color: palette.cream,
             fontFamily: "'Manrope', sans-serif",
-            fontSize: '14px',
+            fontSize: '16px',
             background: 'transparent',
             border: `1px solid ${palette.brass}55`,
             borderRadius: '10px',
@@ -313,19 +317,19 @@ export default function CustomizePage({
 
       {!isCocktail && (
         <>
-          <Section label="temperature" palette={palette}>
-            <div style={{ display: 'flex', gap: '8px' }}>
+          {!drip&&<Section label="temperature" palette={palette}>
+            <div style={{ display: 'flex', flexWrap:'wrap', gap: '8px' }}>
               {(['hot', 'iced'] as const).map((t) => (
                 <Pill key={t} active={temp === t} onClick={() => setTemp(t)} palette={palette}>
                   {t}
                 </Pill>
               ))}
             </div>
-          </Section>
+          </Section>}
 
           {isMilkDrink && (
             <Section label="milk" palette={palette}>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: 'flex', flexWrap:'wrap', gap: '8px' }}>
                 {MILKS.map((m) => (
                   <Pill
                     key={m.id}
@@ -370,7 +374,7 @@ export default function CustomizePage({
             {syrups.length > 0 && (
               <div style={{ marginTop: '12px' }}>
                 <p style={{ ...miniLabel(palette), fontSize: '9px', marginBottom: '8px' }}>sweetness</p>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', flexWrap:'wrap', gap: '8px' }}>
                   {SWEETNESS_LEVELS.map((s) => (
                     <Pill
                       key={s.id}
@@ -391,7 +395,7 @@ export default function CustomizePage({
 
           <Section label="extras" palette={palette}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {EXTRAS.map((e) => (
+              {EXTRAS.filter(e=>!drip||e.id!=='extra_shot').map((e) => (
                 <Pill
                   key={e.id}
                   active={extras.includes(e.id)}
@@ -426,7 +430,7 @@ export default function CustomizePage({
           )}
 
           <Section label="strength" palette={palette}>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', flexWrap:'wrap', gap: '8px' }}>
               {STRENGTH_LEVELS.map((s) => (
                 <Pill
                   key={s.id}
@@ -512,9 +516,10 @@ export default function CustomizePage({
 
       <Section label="notes" palette={palette}>
         <textarea
+          aria-label="notes"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder={placeholders[phIndex]}
+          placeholder={drip?'a splash of milk':placeholders[phIndex]}
           style={{
             width: '100%',
             minHeight: '60px',
@@ -524,7 +529,7 @@ export default function CustomizePage({
             padding: '10px 14px',
             color: palette.cream,
             fontFamily: "'Manrope', sans-serif",
-            fontSize: '13px',
+            fontSize: '16px',
             resize: 'vertical',
             boxSizing: 'border-box',
           }}
@@ -573,6 +578,7 @@ export default function CustomizePage({
       )}
 
       <button
+        aria-pressed={saveAsFav}
         onClick={() => setSaveAsFav(!saveAsFav)}
         style={{
           width: '100%',
@@ -596,6 +602,8 @@ export default function CustomizePage({
             width: '18px',
             height: '18px',
             borderRadius: '6px',
+            border: `1px solid ${palette.brass}80`,
+            boxSizing: 'border-box',
             background: saveAsFav ? palette.brass : 'transparent',
             display: 'flex',
             alignItems: 'center',
@@ -701,6 +709,7 @@ function Pill({
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       style={{
         background: active ? palette.cream : 'transparent',
         color: active ? palette.bg : palette.cream,
@@ -818,6 +827,7 @@ const backBtn = (palette: any) => ({
   fontSize: '11px',
   letterSpacing: '0.15em',
   padding: '8px 0',
+  minHeight: '36px',
   textTransform: 'uppercase' as const,
   cursor: 'pointer',
 });
