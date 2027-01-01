@@ -1086,6 +1086,34 @@
 /* Constrain the contents, leaving the animated backdrop and its overlay edge to edge. */
 .daily #dez.phone {
   max-width: none;
+  background: transparent;
+  transition: none;
+}
+/* One continuous field for both the mode fade and the falling tiles.
+   Bleed both layers past the same edge while iOS resizes the window. */
+.daily #dez.phone::before,
+.daily #dez.phone > .fallLight {
+  position: absolute;
+  inset: 0 0 calc(0px - env(safe-area-inset-top, 0px));
+  pointer-events: none;
+}
+.daily #dez.phone::before {
+  content: '';
+  z-index: -2;
+  background-color: var(--bg);
+  transition: background-color 0.6s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily #dez.phone::before {
+    transition: none;
+  }
+}
+#dez.tablet > .makerAccess {
+  position: fixed;
+}
+/* The mast and shortcut stay in the screen-sized shell. Only .menu scrolls. */
+.daily #dez.phone > .makerAccess {
+  position: absolute;
 }
 .daily .mast,
 .daily .menu {
@@ -1517,7 +1545,7 @@ textarea.field {
     letter-spacing: 0.1em;
     font-size: 9px;
   }
-  .daily button[aria-label='barista access (long press)'] {
+  .daily .makerAccess {
     --maker-bottom: max(3px, env(safe-area-inset-bottom));
   }
 }

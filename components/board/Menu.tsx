@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useViewport } from '@/lib/useViewport';
 import { COCKTAILS, COLORS, DRINKS, RECIPES, COCKTAIL_RECIPES, type ServiceMenu } from '@/lib/menu';
@@ -12,6 +12,41 @@ import { rememberStep, readStep } from './return';
 import { Confirmation } from '../Confirmation';
 
 const empty: ServiceMenu = { hosting: false, off: [], milks: [], recipes: [], pours: [], ingredients: [] };
+
+function PhoneViewport({ bg }: { bg: string }) {
+  useLayoutEffect(() => {
+    // With a translucent status bar, an installed iPhone app can start at
+    // screen y=0 but end both 100dvh and fixed bottom:0 one top inset early.
+    // Use the full screen only for the installed, full-width window.
+    if (!(navigator as Navigator & { standalone?: boolean }).standalone) return;
+    const body = document.body;
+    function fit() {
+      // Some versions keep the screen dimensions in portrait on rotation.
+      const { width, height } = window.screen;
+      const rows = innerWidth === width ? height : innerWidth === height ? width : 0;
+      if (rows) body.style.setProperty('--daizu-screen-height', rows + 'px');
+      else body.style.removeProperty('--daizu-screen-height');
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('pageshow', fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('pageshow', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+      body.style.removeProperty('--daizu-screen-height');
+    };
+  }, []);
+  return (
+    <style>{`
+      html{overflow:hidden;overscroll-behavior:none;background-color:${bg}}
+      body{position:fixed;inset:0;height:var(--daizu-screen-height,auto);min-height:0!important;
+           overscroll-behavior:none;display:flex;flex-direction:column;background:none!important}
+    `}</style>
+  );
+}
+
 export function Menu({ guest = false }: { guest?: boolean }) {
   const router = useRouter();
   const tablet = useViewport() === 'tablet' && !guest;
@@ -193,16 +228,9 @@ export function Menu({ guest = false }: { guest?: boolean }) {
     <div
       data-finish="oxblood"
       className={tablet ? 'tabletFrame' : guest ? 'phoneFrame guestDemo' : 'phoneFrame daily'}
-      style={{ background: bg }}
+      style={tablet || guest ? { background: bg } : undefined}
     >
-      {/* In standalone iOS, 100dvh can be shorter than the fixed viewport.
-          Let both insets size the flex column, including the area behind the status bar. */}
-      {!tablet && (
-        <style>{`
-          html,body{overflow:hidden;overscroll-behavior:none;background-color:${bg}!important}
-          body{position:fixed;inset:0;min-height:0!important;display:flex;flex-direction:column}
-        `}</style>
-      )}
+      {!tablet && <PhoneViewport bg={bg} />}
       <div id="dez" className={`app pal-${mode}${privateMenu ? '2' : ''} ${tablet ? 'tablet' : 'phone'}`}>
         {tablet ? (
           <>
@@ -529,8 +557,8 @@ function BaristaDot({ mode, onOpen, palette }: {
       onPointerLeave={cancelPress}
       onPointerCancel={cancelPress}
       aria-label="barista access (long press)"
+      className="makerAccess"
       style={{
-        position: 'fixed',
         bottom: 'var(--maker-bottom,14px)',
         right: 'max(14px, env(safe-area-inset-right))',
         width: '44px',
