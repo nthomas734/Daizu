@@ -73,7 +73,12 @@ export function Board({
   const recipes = menu.recipes.filter((d) => d.side === mode);
   const pours = menu.pours.filter((p) => p.qty > 0);
   const items = (mode === 'bar' ? COCKTAILS : DRINKS).filter((i) => !menu.off.includes(i.name));
-  const content = JSON.stringify({ mode, more: step, lang, visitor: guest, items, recipes, pours, tablet });
+  // Catalog polling must not redraw or cut short the everyday opening.
+  const content = JSON.stringify({
+    mode, more: step, lang, visitor: guest, items, tablet,
+    recipes: step ? recipes : [],
+    pours: step ? pours : [],
+  });
   useLayoutEffect(() => {
     const host = ref.current!;
     if (!renderer.current) renderer.current = makeBoard(host);

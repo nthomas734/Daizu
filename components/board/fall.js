@@ -93,11 +93,11 @@ export const hardware = (() => {
    vec3 rgb;
    if(kind<2){
      float upper=kind==0?1.:0.;
-     vec3 film=(.061+.018*upper+.034*high+.013*soft)*graphite;
-     film+=line*.145+bevel*.038+rim*.145;
+     vec3 film=(.078+.011*upper+.027*high+.006*soft)*graphite;
+     film+=line*.042+bevel*.021+rim*.073;
      // Raised outside edges, neutral black with only a grazing highlight.
      float edge=1.-smoothstep(.16,.54,min(9.-abs(local.x),min(abs(local.y)-.43,15.-abs(local.y))));
-     film+=edge*(.033+.099*high+.036*open)*mix(steel,amber,.52);
+     film+=edge*(.012+.042*high+.018*open)*mix(steel,amber,.52);
      float ink=texture(paint,letter).a*step(2.58,local.z);
      vec3 dye=vec3(1.,.976,.926)*mix(.41+.475*f+.134*high,1.,1.-open);
      rgb=mix(film,dye,ink);
@@ -392,7 +392,8 @@ export const hardware = (() => {
     const light = document.createElement('div');
     light.className = 'fallLight';
     light.style.background = getComputedStyle(mask).getPropertyValue('--bg');
-    next.parentNode.prepend(light);
+    // Paint the transition once, behind the fixed mast and the scrolling board.
+    next.closest('#dez').prepend(light);
     const lower = Array.from(bank.querySelectorAll('.frow'));
     const bottom = Array.from(bank.querySelectorAll('.tile'));
     loose.classList.add('carrier');
@@ -428,8 +429,8 @@ export const hardware = (() => {
     const labels = bottom.map((t) => t.firstChild.textContent);
     const flip = bottom.map((t, k) => {
       if (!labels[k].trim()) return null;
-      const row = Math.floor(k / 16),
-        col = k % 16;
+      const row = Math.floor(k / columns),
+        col = k % columns;
       const prev = back ? labels[k] : ' ',
         after = back ? ' ' : labels[k];
       t.firstChild.textContent = after;
@@ -488,10 +489,10 @@ export const hardware = (() => {
       if (dead) return;
       dead = true;
       ro.disconnect();
+      light.remove();
       if (!mask.isConnected) return;
       mask.remove();
       next.style.removeProperty('visibility');
-      light.remove();
       trim?.style.removeProperty('opacity');
       next.inert = false;
       if (keyboardFocus && document.activeElement === document.getElementById('bean'))

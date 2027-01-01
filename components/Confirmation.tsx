@@ -224,7 +224,7 @@ export function Confirmation({
       <div
         style={{
           minHeight: '100vh',
-          padding: 'clamp(14px, 4vh, 40px) 20px',
+          padding: 'max(clamp(14px, 4vh, 40px),env(safe-area-inset-top)) 20px max(clamp(14px, 4vh, 40px),env(safe-area-inset-bottom))',
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',

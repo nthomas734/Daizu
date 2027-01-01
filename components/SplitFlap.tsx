@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const FLAP_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·.&'$";
+import { FLAP_INTERVAL, flapCycles, flapDelay, randomFlap } from '@/lib/flap';
 
 type Palette = {
   surface: string;
@@ -43,18 +43,17 @@ export function FlapTile({
 
   useEffect(() => {
     const timeouts: ReturnType<typeof setTimeout>[] = [];
-    const cycles = 6 + Math.floor(Math.random() * 4);
-    const interval = 55;
+    const cycles = flapCycles();
     timeouts.push(
       setTimeout(() => {
         for (let i = 0; i < cycles; i++) {
           timeouts.push(
             setTimeout(() => {
-              setDisplay(FLAP_CHARS[Math.floor(Math.random() * FLAP_CHARS.length)]);
-            }, i * interval)
+              setDisplay(randomFlap());
+            }, i * FLAP_INTERVAL)
           );
         }
-        timeouts.push(setTimeout(() => setDisplay(target), cycles * interval));
+        timeouts.push(setTimeout(() => setDisplay(target), cycles * FLAP_INTERVAL));
       }, delay)
     );
     return () => timeouts.forEach(clearTimeout);
@@ -139,7 +138,7 @@ export function FlapRow({
         <FlapTile
           key={`${refreshKey}-${i}-${c}`}
           char={c}
-          delay={startDelay + i * 35}
+          delay={flapDelay(startDelay, i)}
           palette={palette}
           jp={jp}
           tileSize={tileSize}

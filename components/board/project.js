@@ -1,3 +1,7 @@
+import { FLAP_CHARS as FLAP, FLAP_INTERVAL, flapCycles, flapDelay, randomFlap } from '@/lib/flap';
+import { pressInk, calm } from './ink';
+import { hardware } from './fall';
+
 const SPIRIT_AX = [
   ['whiskey', 'WHISKEY'],
   ['gin', 'GIN'],
@@ -41,7 +45,6 @@ export const match = (d, axis, v) =>
 const axLabel = (axis, v) => AXES[axis].find((x) => x[0] === v)[1];
 const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const FLAP = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ·.&'$";
 const padArr = (str, w) => {
   const a = Array.from(str).slice(0, w);
   while (a.length < w) a.push(' ');
@@ -94,18 +97,48 @@ function turnLeaf(tile, from, to, delay, oldInk) {
   };
 }
 const servingKind = (k) => k === 'beer' || k === 'wine';
-import { pressInk, calm } from './ink';
-import { hardware } from './fall';
+// Both passes of the household opening start with a blank board, including
+// spaces and prices. One clock keeps the original FlapTile timing on busy phones.
+function rollBoard(board, start) {
+  const tiles = Array.from(board.querySelectorAll('.tile'), (tile) => ({
+    face: tile.firstElementChild,
+    goal: tile.dataset.c,
+    delay: Number(tile.dataset.d),
+    cycles: flapCycles(),
+    last: -1,
+  }));
+  let frame;
+  function tick(now) {
+    let pending = false;
+    for (const t of tiles) {
+      if (t.last === t.cycles) continue;
+      const turn = Math.min(t.cycles, Math.floor((now - start - t.delay) / FLAP_INTERVAL));
+      if (turn !== t.last && turn >= 0) {
+        t.last = turn;
+        t.face.textContent = turn === t.cycles ? t.goal : randomFlap();
+        if (turn === t.cycles && t.goal === '·') t.face.classList.add('leader');
+      }
+      if (turn < t.cycles) pending = true;
+    }
+    if (pending) frame = requestAnimationFrame(tick);
+  }
+  tick(performance.now());
+  return () => cancelAnimationFrame(frame);
+}
+
 export function makeBoard(host) {
   let previous = {},
     timers = [],
     priorPalette;
+  let opening, stopRoll;
   function settle(board) {
     board.querySelectorAll('.leaf').forEach((face) => face.remove());
     board.querySelectorAll('[data-c]').forEach((t) => (t.firstChild.textContent = t.dataset.c));
     pressInk(board);
   }
   function clear() {
+    stopRoll?.();
+    stopRoll = undefined;
     timers.forEach(clearTimeout);
     timers = [];
   }
@@ -124,7 +157,7 @@ export function makeBoard(host) {
     function flapRow(ph, key, text, width, startDelay, jp, brassFrom) {
       const chars = padArr(text, width),
         joined = chars.join('');
-      const still = previous[key] === joined;
+      const still = !rolling && previous[key] === joined;
       seen[key] = joined;
       return (
         `<div class="frow">` +
@@ -133,7 +166,7 @@ export function makeBoard(host) {
             const st = brassFrom != null && i >= brassFrom ? ' style="color:var(--brass)"' : '';
             return still
               ? `<div class="tile${jp ? ' jp' : ''}"${st}><span>${esc(c)}</span></div>`
-              : `<div class="tile${jp ? ' jp' : ''}"${st} data-c="${esc(c)}" data-d="${startDelay + i * 35}"><span> </span></div>`;
+              : `<div class="tile${jp ? ' jp' : ''}"${st} data-c="${esc(c)}" data-d="${flapDelay(startDelay, i)}"><span> </span></div>`;
           })
           .join('') +
         `</div>`
@@ -261,7 +294,7 @@ export function makeBoard(host) {
       );
       for (const tile of board.querySelectorAll('.tile')) {
         tile.insertAdjacentHTML('beforeend', '<i class="pivot" aria-hidden="true"></i>');
-        if ((!priv || !useTall()) && (tile.dataset.c || tile.firstChild.textContent) === '·')
+        if (!rolling && (!priv || !useTall()) && (tile.dataset.c || tile.firstChild.textContent) === '·')
           tile.firstChild.classList.add('leader');
         if (tile.style.color) tile.setAttribute('data-count', '');
       }
@@ -273,6 +306,12 @@ export function makeBoard(host) {
     const palette = 'pal-' + mode + (mo && !visitor ? '2' : '');
     const back = !!priorPalette?.endsWith('2');
     const release = old && !visitor && priorPalette.replace(/2$/, '') === 'pal-' + mode && !!mo !== back;
+    // A stock refresh may replace rows mid-wave. Keep the clock running.
+    // Guest browsing and the three-pet release use their own motion.
+    if (visitor || mo || release || calm()) opening = undefined;
+    else if (!old || palette !== priorPalette || previous.lang !== lang) opening = performance.now();
+    const rolling = opening != null && performance.now() - opening < flapDelay(1100, W - 1) + 9 * FLAP_INTERVAL;
+    seen.lang = lang;
     const focus = host.contains(document.activeElement);
     const paletteBefore = priorPalette;
     priorPalette = palette;
@@ -335,7 +374,9 @@ export function makeBoard(host) {
       '<div class="board' + (mo && m === 'bar' && !mo.by ? ' landing' : '') + '">' + boardHtml + '</div>';
     const next = host.firstChild;
     if (mo?.side === 'bar') seen.ink = useTall() ? 'tall' : 'main';
-    if (!release) {
+    if (rolling) {
+      stopRoll = rollBoard(next, opening);
+    } else if (!release) {
       host.querySelectorAll('.frow').forEach((row, i, all) => {
         const key = i === 0 ? 'head' : i === all.length - 1 ? 'foot' : 'r' + (i - 1);
         const prior = Array.from(previous[key] || '');

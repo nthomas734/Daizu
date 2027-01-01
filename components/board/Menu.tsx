@@ -43,6 +43,10 @@ export function Menu({ guest = false }: { guest?: boolean }) {
       setLang('en');
       return;
     }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setLang('en');
+      return;
+    }
     const timer = setTimeout(() => setLang('en'), 1400);
     return () => clearTimeout(timer);
   }, [guest]);
@@ -192,7 +196,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
       style={{ background: bg }}
     >
       {!tablet && (
-        <style>{`html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;height:100dvh;min-height:0!important;display:flex;flex-direction:column}`}</style>
+        <style>{`html,body{height:100%;overflow:hidden;overscroll-behavior:none;background-color:${bg}!important}body{position:fixed;inset:0;height:100dvh;min-height:0!important;display:flex;flex-direction:column}`}</style>
       )}
       <div id="dez" className={`app pal-${mode}${privateMenu ? '2' : ''} ${tablet ? 'tablet' : 'phone'}`}>
         {tablet ? (
@@ -214,12 +218,15 @@ export function Menu({ guest = false }: { guest?: boolean }) {
             {footer}
           </>
         ) : (
-          <div className="menu">
-            {header}
-            {ahead}
-            {board}
-            {guest ? !step && <GuestLinks menu={menu} navigate={navigate} /> : footer}
-          </div>
+          <>
+            {!guest && header}
+            <div className="menu" key={mode}>
+              {guest && header}
+              {ahead}
+              {board}
+              {guest ? !step && <GuestLinks menu={menu} navigate={navigate} /> : footer}
+            </div>
+          </>
         )}
         {failed && (step || guest) && (
           <button className="retryMenu" onClick={() => reload((x) => x + 1)}>
