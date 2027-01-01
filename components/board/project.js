@@ -276,7 +276,7 @@ export function makeBoard(host) {
       const rows = shown.map((d) => ({
         text: ' ' + d.board_name,
         act: 'pickx',
-        v: d.name,
+        v: String(d.id),
         aria: d.name.toLowerCase(),
       }));
       if (pages > 1) {
@@ -366,7 +366,8 @@ export function makeBoard(host) {
                 : jp
                   ? x.jp
                   : ' ' + (x.display || x.name);
-            return `<button class="drow" data-act="pick" data-drink="${esc(x.name)}" aria-label="${esc(x.name.toLowerCase())}">${flapRow('dez', 'r' + i, text, W, 300 + i * 80, jp)}</button>`;
+            const target = x.recipeId == null ? `data-drink="${esc(x.name)}"` : `data-v="${esc(x.recipeId)}"`;
+            return `<button class="drow" data-act="pick" ${target} aria-label="${esc(x.name.toLowerCase())}">${flapRow('dez', 'r' + i, text, W, 300 + i * 80, jp)}</button>`;
           })
           .join('') +
         `<div class="bfoot">${flapRow('dez', 'foot', center(jp ? 'ご注文どうぞ' : 'TAP TO ORDER', W), W, 1100, jp)}</div>`;

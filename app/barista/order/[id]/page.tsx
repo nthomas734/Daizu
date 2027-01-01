@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Logo } from '@/components/Logo';
 import {DripMethod,OutButton,PourInfo} from '@/components/Inventory'
 import {brewMethod} from '@/lib/menu'
+import type { OrderRecipe } from '@/components/board/ordering';
+import { RecipeArt } from '@/components/board/RecipeArt';
 import { Art } from '@/components/GlassIcon';
 import { useViewport } from '@/lib/useViewport';
 import {
   COCKTAIL_RECIPES,
   COCKTAILS,
+  HIGHBALL_SPIRITS,
   COLORS,
   Order,
   PUMPS_TO_OZ,
@@ -128,7 +131,7 @@ export default function BaristaOrderPage({
   }
 
   const drip=order.drink==='DRIP COFFEE';
-  const book=order.special?.kind==='recipe'?order.special:null
+  const book: OrderRecipe | null = order.special?.kind==='recipe'?order.special:null
   const pour=order.special&&order.special.kind!=='recipe'?order.special:null
   const espresso=!isCocktail&&!drip&&(!book||book.espresso)
   const beanRecipe = espresso ? recipe : null;
@@ -142,9 +145,9 @@ export default function BaristaOrderPage({
   let steps: string[];
   const cocktailRecipe = isCocktail&&!order.special ? COCKTAIL_RECIPES[order.drink] : null;
 
-  const glass = book ? {
+  let glass = book ? {
     glass: book.glass,
-    glassLabel: new Map([['coupe','chilled coupe'],['rocks','rocks glass'],['highball','highball, lots of ice'],['mug','warm mug']]).get(book.glass) || book.glass,
+    glassLabel: book.glassLabel || new Map([['coupe','chilled coupe'],['rocks','rocks glass'],['highball','highball, lots of ice'],['mug','warm mug'],['unspecified','Glass unspecified']]).get(book.glass) || book.glass,
     garnish: book.garnish || '—'
   } : cocktailRecipe;
   if(pour){fullIngredients=[];steps=[]}
@@ -155,7 +158,8 @@ export default function BaristaOrderPage({
       const name = i.detail || (label === 'milk' && order.milk
         ? (order.temp === 'iced' ? 'cold ' : '') + order.milk + ' milk'
         : /oz$/.test(amount) && (label === 'lemon' || label === 'lime') ? i.name + ' juice' : i.name);
-      return [amount,name,i.optional?'(optional)':''].filter(Boolean).join(' ')
+      const bottle = i.bottle && !name.toLowerCase().includes(i.bottle.toLowerCase()) ? '· ' + i.bottle : '';
+      return [amount,name,bottle,i.optional?'(optional)':''].filter(Boolean).join(' ')
     })
     steps=book.method
   }else if (isCocktail && cocktailRecipe) {
@@ -168,9 +172,11 @@ export default function BaristaOrderPage({
     });
     // For House Highball, inject the chosen spirit into ingredient line
     if (order.drink === 'HOUSE HIGHBALL' && order.spirit) {
-      fullIngredients = fullIngredients.map((ing) =>
-        ing.includes('spirit (your choice)') ? ing.replace('spirit (your choice)', order.spirit!) : ing
-      );
+      const pair = HIGHBALL_SPIRITS.find((s) => s.id === order.spirit);
+      fullIngredients = fullIngredients.map((ing) => ing
+        .replace('spirit (your choice)', order.spirit!)
+        .replace('citrus to match', pair?.citrus ?? 'citrus to match'));
+      if (pair && glass) glass = { ...glass, garnish: pair.citrus + ' wedge' };
     }
     steps = cocktailRecipe.steps;
   } else {
@@ -249,7 +255,8 @@ export default function BaristaOrderPage({
       </div>
       {isCocktail && glass && (
         <div style={{ marginTop: '14px', padding: '14px 16px', background: palette.bg, color: palette.cream, borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <Art name={glass.glass} size={44} color={palette.brass} />
+          {book ? <RecipeArt recipe={book} size={44} color={palette.brass} />
+            : <Art name={glass.glass} size={44} color={palette.brass} />}
           <div>
             <p style={{ margin: 0, fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.2em', color: palette.brass, textTransform: 'uppercase' }}>glassware</p>
             <p style={{ margin: '2px 0 6px', fontSize: '14px' }}>{glass.glassLabel}</p>
@@ -261,6 +268,7 @@ export default function BaristaOrderPage({
       {drip&&<DripMethod id={order.id} two={two} toggle={toggle}/>}
       {pour&&<PourInfo pour={pour}/>}
       {book?.source_book && <p>{[book.source_bar,book.source_book,book.source_page].filter(Boolean).join(' · ')}</p>}
+      {book?.versionNote && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>Maker’s note · {book.versionNote}</p>}
       {order.notes && (
         <div style={{ marginTop: '14px', padding: '12px 16px', background: `${palette.bg}0D`, color: palette.bg, borderRadius: '12px', border: `0.5px solid ${palette.bg}22`, fontSize: '13px', fontStyle: 'italic' }}>
           &quot;{order.notes}&quot;
@@ -303,6 +311,9 @@ export default function BaristaOrderPage({
           );
         })}
       </ul>
+      {book?.equipment?.map((tool, i) => (
+        <p key={i}>{typeof tool === 'string' ? tool : [tool.amount, tool.item].filter(Boolean).join(' ')}</p>
+      ))}
     </Section>
   );
 
@@ -607,7 +618,7 @@ function formatQty(v: number): string {
 // pours. Keep exact decimals so a batch does not compound rounding errors.
 function bookPour(amount: string, strength?: string): string {
   if (strength !== 'light' && strength !== 'strong') return amount;
-  const parts = amount.match(/^(\d+(?:\.\d+)?)?([¼½¾⅛])? oz$/);
+  const parts = amount.match(/^(\d+(?:\.\d+)?)?([¼½¾⅛])? oz\.?$/i);
   if (!parts || !(parts[1] || parts[2])) return amount;
   const oz = Number(parts[1] || 0) + (FRACTIONS[parts[2]] || 0);
   return (oz * (strength === 'light' ? 0.75 : 1.25)) + ' oz';

@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useHighball } from '@/components/board/useHighball';
 import { useRouter } from 'next/navigation';
 import {Art} from '@/components/GlassIcon';
 import {Inventory} from '@/components/Inventory';
+import { libraryView } from '@/components/library/Library';
 import { Logo } from '@/components/Logo';
 import { SwipeRow } from '@/components/SwipeRow';
 import {
@@ -12,7 +14,6 @@ import {
   COLORS,
   DRINKS,
   EXTRAS,
-  HIGHBALL_SPIRITS,
   MILK_DRINKS,
   MILKS,
   Order,
@@ -86,6 +87,7 @@ export default function BaristaHubPage() {
   const viewport = useViewport();
   const isTablet = viewport === 'tablet';
   const [cabinetOpen, showCabinet] = useState(false);
+  const [initialView, setInitialView] = useState('');
   const [tab, setTabState] = useState<Tab>('queue');
   // Opened from the bar menu (?from=bar): the header says "bartender" and
   // exit goes back to the bar menu. From the cafe menu it says "barista".
@@ -93,6 +95,7 @@ export default function BaristaHubPage() {
   // Keep the tab in the URL so "back" from a beans screen returns to it
   const setTab = (t: Tab) => {
     showCabinet(false);
+    setInitialView('');
     setTabState(t);
     const q = new URLSearchParams();
     if (t !== 'queue') q.set('tab', t);
@@ -110,7 +113,11 @@ export default function BaristaHubPage() {
     const q = new URLSearchParams(window.location.search);
     setFromBar(q.get('from') === 'bar');
     const t = q.get('tab');
-    if (t === 'beans' || t === 'order' || t === 'more') setTabState(t);
+    const library = libraryView(q);
+    if (library && t !== 'beans' && t !== 'order') {
+      setInitialView(library);
+      setTabState('more');
+    } else if (t === 'beans' || t === 'order' || t === 'more') setTabState(t);
     else if (t === 'settings' || t === 'stats') setTabState('more');
   }, []);
 
@@ -240,7 +247,16 @@ export default function BaristaHubPage() {
         {tab === 'more' && (
           <>
             {!cabinetOpen && <StatsBody palette={palette} outOfStock={outOfStock} isTablet={isTablet} />}
-            <Inventory open={cabinetOpen} show={showCabinet} />
+            <Inventory
+              open={cabinetOpen}
+              initial={initialView}
+              badge={tabs[0].badge || 0}
+              exitTab={setTab}
+              show={value => {
+                showCabinet(value);
+                if (!value && initialView) setTab('more');
+              }}
+            />
             {!cabinetOpen && <SettingsBody outOfStock={outOfStock} onToggle={toggleStock} batches={batches} onLogBatch={logBatch} palette={palette} />}
           </>
         )}
@@ -323,7 +339,6 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
   const [menuMode, setMenuMode] = useState<'bar' | 'cafe'>('bar');
   const [selected, setSelected]   = useState<PosItem | null>(null);
   const [strength, setStrength]   = useState<'light' | 'standard' | 'strong'>('standard');
-  const [spirit, setSpirit]       = useState<string>(HIGHBALL_SPIRITS[0].id);
   const [temp, setTemp]           = useState<'hot' | 'iced'>('hot');
   const [qty, setQty]             = useState(1);
   const [name, setName]           = useState('');
@@ -341,6 +356,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
 
   const items = menuMode === 'bar' ? BAR_ITEMS : CAFE_ITEMS;
   const isHighball = selected?.name === 'HOUSE HIGHBALL';
+  const {spirit,setSpirit,spirits,lostPair,message:pairMessage}=useHighball(isHighball);
   const isMilkDrink = selected ? MILK_DRINKS.includes(selected.name) : false;
   const cocktailRecipe = selected?.cat === 'bar' ? COCKTAIL_RECIPES[selected.name] : null;
 
@@ -349,7 +365,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
     setStrength('standard');
     setTemp('hot');
     setQty(1);
-    setSpirit(HIGHBALL_SPIRITS[0].id);
+    setSpirit('');
     setSent(false);
   };
 
@@ -379,6 +395,8 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
         setName('');
         setNote('');
       }, 1400);
+    } else {
+      alert(res.status === 409 ? 'This drink is unavailable. Check stock and try again.' : 'Could not send this order.');
     }
   };
 
@@ -437,11 +455,12 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
       {/* spirit picker — highball only */}
       {isHighball && (
         <div style={{ marginBottom: '14px' }}>
-          <p style={labelStyle}>spirit</p>
+          <p style={labelStyle}>spirit and citrus</p>
+          {pairMessage && <p role="status">{pairMessage}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {HIGHBALL_SPIRITS.map((s) => (
+            {spirits.map((s) => (
               <button key={s.id} onClick={() => setSpirit(s.id)} style={{ padding: '7px 16px', minHeight: '44px', border: `0.5px solid ${spirit === s.id ? palette.bg : `${palette.bg}22`}`, borderRadius: '8px', background: spirit === s.id ? palette.bg : 'transparent', color: spirit === s.id ? palette.cream : palette.bg, fontFamily: "'Manrope', sans-serif", fontSize: '12px', cursor: 'pointer', transition: 'all 150ms ease' }}>
-                {s.label}
+                {s.label} + {s.citrus}
               </button>
             ))}
           </div>
@@ -491,7 +510,7 @@ function OrderBody({ palette, isTablet, outOfStock }: { palette: any; isTablet: 
         <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={selected.name==='DRIP COFFEE'?'optional · a splash of milk':selected.cat === 'bar' ? 'optional · less sweet, no garnish' : 'optional · oat, less ice'} maxLength={140} style={{ width: '100%', boxSizing: 'border-box', border: `0.5px solid ${palette.bg}22`, borderRadius: '8px', padding: '12px 10px', fontSize: '16px', background: '#fff', color: palette.bg, outline: 'none', fontFamily: "'Manrope', sans-serif" }} />
       </div>
 
-      <button onClick={handleSubmit} disabled={submitting} style={{ width: '100%', padding: '13px', minHeight: '52px', background: palette.bg, color: palette.cream, border: 'none', borderRadius: '10px', fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.22em', textTransform: 'uppercase', cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.7 : 1 }}>
+      <button onClick={handleSubmit} disabled={submitting || lostPair} style={{ width: '100%', padding: '13px', minHeight: '52px', background: palette.bg, color: palette.cream, border: 'none', borderRadius: '10px', fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.22em', textTransform: 'uppercase', cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.7 : 1 }}>
         {submitting ? 'sending…' : 'send to queue →'}
       </button>
     </div>

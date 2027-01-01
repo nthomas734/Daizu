@@ -136,6 +136,8 @@ export const RECIPES: Record<string, Recipe> = {
 export type Pour = {id:number; board_name:string; name:string; note:string; kind:'beer'|'wine'; qty:number};
 export type Ingredient = {id:number; name:string; group_name:string; on_hand:boolean; bottle?:string|null; parts?:string[][]; prep?:string[]};
 export type BookDrink = {
+ selection?:string; icon?:string; glassLabel?:string|null; equipment?:(string|{item:string;amount?:string})[]; versionNote?:string;
+ in_rotation?:boolean; featured?:number|null;
  id:number; name:string; board_name:string; kind:'recipe'; side:'bar'|'cafe'; glass:string;
  garnish:string|null; method:string[]; source_book:string|null; source_page:string|null;
  source_bar?:string|null; source_address?:string|null; check_note?:string|null;
@@ -144,6 +146,7 @@ export type BookDrink = {
  ingredients:(Ingredient & {amount:string; optional:boolean; spirit:boolean; position?:number; detail?:string|null; alternative?:Ingredient})[];
 };
 export type ServiceMenu = {
+ specials?:BookDrink[]; pairs?:string[];
  catalog?:BookDrink[];
  away?:{name:string;drinks:string[]}[]; pours:Pour[]; ingredients:Ingredient[]; recipes:BookDrink[]; hosting:boolean; off:string[]; milks:string[]
 };

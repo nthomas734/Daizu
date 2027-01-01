@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
-import {DRINKS, COCKTAILS} from '@/lib/menu';
-import {resolveSpecial} from '@/lib/service-server';
+import { availablePairs } from '@/components/board/ordering';
+import {DRINKS, COCKTAILS, HIGHBALL_SPIRITS} from '@/lib/menu';
+import {readService, resolveSpecial} from '@/lib/service-server';
 import { sendPushover } from '@/lib/pushover';
 import { sendToRole } from '@/lib/push-server';
 import { askPush, readMornings } from '@/lib/ahead-server';
@@ -41,7 +42,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'sold_out' }, { status: 409 });
   const special=body.special?await resolveSpecial(body):null;
   if(body.special&&!special)return NextResponse.json({error:'sold_out'},{status:409});
-  if(special&&special.kind!=='recipe'){body.quantity=1;body.strength='standard'}
+  if (special) {
+    body.drink = special.name;
+    body.strength = 'standard';
+    body.spirit = null;
+    if (special.kind !== 'recipe') body.quantity = 1;
+  } else if (isCocktail) {
+    const menu = await readService().catch(() => null);
+    if (!menu) return NextResponse.json({ error: 'service_unavailable' }, { status: 503 });
+    if (menu.off.includes(body.drink) || (body.drink === 'HOUSE HIGHBALL' &&
+        !availablePairs(menu, HIGHBALL_SPIRITS).some((s) => s.id === body.spirit)))
+      return NextResponse.json({ error: 'sold_out' }, { status: 409 });
+  }
   if(body.drink==='DRIP COFFEE'&&!isCocktail){
     body.temp='hot';body.milk=null;
     body.extras=(body.extras||[]).filter((x:string)=>x!=='extra_shot')

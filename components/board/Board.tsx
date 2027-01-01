@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BookDrink, Pour, ServiceMenu } from '@/lib/menu';
-import { COCKTAILS, DRINKS } from '@/lib/menu';
+import { availablePairs, tonight } from './ordering';
+import { COCKTAILS, DRINKS, HIGHBALL_SPIRITS } from '@/lib/menu';
 import { Logo } from '../Logo';
 import { Art } from '../GlassIcon';
 import { makeBoard, match } from './project';
@@ -9,7 +10,7 @@ import { hardware } from './fall';
 import './board.css';
 
 type Side = 'cafe' | 'bar';
-export type Step = { side: Side; by: string | null; sel: [string, string][]; all: boolean; page: number };
+export type Step = { side: Side; by: string | null; sel: [string, string][]; all: boolean; page: number; directWine?: boolean };
 export type Choice = { item: BookDrink | Pour | (typeof COCKTAILS)[number]; surprise?: boolean };
 export const first = (side: Side): Step => ({ side, by: null, sel: [], all: false, page: 0 });
 
@@ -70,9 +71,17 @@ export function Board({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const renderer = useRef<ReturnType<typeof makeBoard> | null>(null);
-  const recipes = menu.recipes.filter((d) => d.side === mode);
+  const recipes = guest ? [] : menu.recipes.filter((d) => d.side === mode);
   const pours = menu.pours.filter((p) => p.qty > 0);
-  const items = (mode === 'bar' ? COCKTAILS : DRINKS).filter((i) => !menu.off.includes(i.name));
+  const specials = mode === 'bar' ? tonight(menu, guest) : [];
+  const items = [
+    ...specials.map(({ id, name, board_name }) => ({
+      recipeId: id, name, display: board_name, jp: board_name,
+    })),
+    ...(mode === 'bar' ? COCKTAILS : DRINKS).filter((i) =>
+      !menu.off.includes(i.name) && (i.name !== 'HOUSE HIGHBALL' || availablePairs(menu, HIGHBALL_SPIRITS).length),
+    ),
+  ];
   // Catalog polling must not redraw or cut short the everyday opening.
   const content = JSON.stringify({
     mode, more: step, lang, visitor: guest, items, tablet,
@@ -107,6 +116,11 @@ export function Board({
   function click(button: HTMLElement) {
     const { act, v = '', drink } = button.dataset;
     if (ref.current?.querySelector('.portal')) return;
+    if (act === 'pick' && v) {
+      const item = specials.find((d) => String(d.id) === v);
+      if (item) pick({ item });
+      return;
+    }
     if (act === 'pick' && drink) {
       house(drink);
       return;
@@ -116,7 +130,7 @@ export function Board({
     const list = () => recipes.filter((d) => next.sel.every(([key, val]) => match(d, key, val)));
     switch (act) {
       case 'mback':
-        if (guest) return navigate(null);
+        if (guest || next.directWine) return navigate(null);
         if (next.page) next.page--;
         else if (next.all) next.all = false;
         else if (next.sel.length) {
@@ -157,7 +171,7 @@ export function Board({
       case 'pickx':
       case 'pourDrink': {
         const item =
-          act === 'pickx' ? recipes.find((r) => r.name === v) : pours.find((p) => p.id === Number(v));
+          act === 'pickx' ? recipes.find((r) => String(r.id) === v) : pours.find((p) => p.id === Number(v));
         if (item) pick({ item });
         return;
       }
@@ -177,12 +191,16 @@ export function Board({
     />
   );
 }
-export function GuestLinks({ menu, navigate }: { menu: ServiceMenu; navigate: (s: Step) => void }) {
-  const kinds = ['beer', 'wine'].filter((k) => menu.pours.some((p) => p.kind === k && p.qty));
+export function GuestLinks({ menu, navigate, wineOnly = false }: {
+  menu: ServiceMenu;
+  navigate: (s: Step) => void;
+  wineOnly?: boolean;
+}) {
+  const kinds = (wineOnly ? ['wine'] : ['beer', 'wine']).filter((k) => menu.pours.some((p) => p.kind === k && p.qty));
   return kinds.length ? (
     <nav className="guestExtras" aria-label="Other drinks">
       {kinds.map((k) => (
-        <button key={k} onClick={() => navigate({ ...first('bar'), by: k })}>
+        <button key={k} onClick={() => navigate({ ...first('bar'), by: k, directWine: wineOnly })}>
           <Art name={k} />
           {k === 'beer' ? 'Beer' : 'Wine'}
         </button>

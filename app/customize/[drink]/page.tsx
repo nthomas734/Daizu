@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useEffect, useRef, useState } from 'react';
+import { useHighball } from '@/components/board/useHighball';
 import { useRouter } from 'next/navigation';
 import {Art} from '@/components/GlassIcon';
 import { currentEndpoint } from '@/lib/push';
@@ -11,7 +12,6 @@ import {
   DRINKS,
   EXTRAS,
   Favorite,
-  HIGHBALL_SPIRITS,
   MILKS,
   MILK_DRINKS,
   NOTE_PLACEHOLDERS,
@@ -44,6 +44,7 @@ export default function CustomizePage({
   const isMilkDrink = !isCocktail && MILK_DRINKS.includes(drinkName);
   const drip=drinkName==='DRIP COFFEE';
   const isHighball = drinkName === 'HOUSE HIGHBALL';
+  const {spirit,setSpirit,spirits,lostPair,message:pairMessage}=useHighball(isHighball);
 
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [name, setName] = useState('');
@@ -70,7 +71,6 @@ export default function CustomizePage({
   // Bar-only state
   const [strength, setStrength] = useState<'light' | 'standard' | 'strong'>('standard');
   const [quantity, setQuantity] = useState(1);
-  const [spirit, setSpirit] = useState<string>(isHighball ? HIGHBALL_SPIRITS[0].id : '');
 
   // Shared
   const [notes, setNotes] = useState('');
@@ -171,7 +171,7 @@ export default function CustomizePage({
   };
 
   const handleSubmit = async () => {
-    if (!drink || tooSoon) return;
+    if (!drink || lostPair || tooSoon) return;
     setSubmitting(true);
     const payload = isCocktail
       ? {
@@ -413,16 +413,17 @@ export default function CustomizePage({
       {isCocktail && (
         <>
           {isHighball && (
-            <Section label="spirit" palette={palette}>
+            <Section label="spirit and citrus" palette={palette}>
+              {pairMessage && <p role="status">{pairMessage}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {HIGHBALL_SPIRITS.map((s) => (
+                {spirits.map((s) => (
                   <Pill
                     key={s.id}
                     active={spirit === s.id}
                     onClick={() => setSpirit(s.id)}
                     palette={palette}
                   >
-                    {s.label}
+                    {s.label} + {s.citrus}
                   </Pill>
                 ))}
               </div>
@@ -620,7 +621,7 @@ export default function CustomizePage({
 
       <button
         onClick={handleSubmit}
-        disabled={submitting || !!tooSoon}
+        disabled={submitting || lostPair || !!tooSoon}
         style={{
           position: 'fixed',
           // stay above the iPhone home indicator in the installed PWA
