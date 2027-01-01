@@ -649,3 +649,162 @@ grant execute on function public.daizu_guest_order(jsonb,uuid),public.daizu_mark
 drop policy if exists "public_read_orders" on public.daizu_orders;
 revoke select on public.daizu_orders from anon,authenticated,public;
 grant select on public.daizu_orders to service_role;
+
+-- 16. CABINET AND BOOK PREPARATIONS
+-- Private catalog only. Existing rows and ticket snapshots need no backfill.
+alter table public.daizu_drinks
+ add column if not exists source_bar text,
+ add column if not exists source_address text,
+ add column if not exists check_note text;
+alter table public.daizu_ingredients
+ add column if not exists bottle text,
+ add column if not exists prep text[] not null default '{}',
+ -- Each part is an array of interchangeable stock names, e.g. ["Sugar","Honey"].
+ add column if not exists parts jsonb not null default '[]' check (jsonb_typeof(parts)='array');
+alter table public.daizu_drink_ingredients
+ add column if not exists detail text,
+ add column if not exists alternative_id bigint references public.daizu_ingredients,
+ add column if not exists alternative_base text check (alternative_base in ('whiskey','gin','rum','agave','vodka','brandy','low','none'));
+
+-- Lock the actual pour selected for each required line. Do not substitute after
+-- the customer has chosen. Fresh stock is confirmed manually.
+create or replace function public.daizu_reserve() returns trigger language plpgsql set search_path='' as $$
+declare rec record;
+begin
+ if new.guest then
+   perform 1 from public.daizu_service where hosting for share;
+   if not found or exists(select from public.daizu_out_of_stock where category='drinks' and item_id=new.drink) then
+     raise exception 'Unavailable' using errcode='P0001';
+   end if;
+ end if;
+ if new.special->>'kind' in ('beer','wine') then
+   update public.daizu_pours set qty=case when kind='beer' then qty-1 else qty end
+   where id=(new.special->>'id')::bigint and kind=new.special->>'kind' and qty>0;
+   if not found then raise exception 'Sold out'; end if;
+ elsif new.special->>'kind'='recipe' then
+   for rec in select i.on_hand, d.check_note
+     from public.daizu_drink_ingredients di join public.daizu_drinks d on d.id=di.drink_id
+     join public.daizu_ingredients i on i.id=case
+       when di.alternative_id is not null and exists (
+         select from jsonb_array_elements(new.special->'ingredients') x
+         where (x->>'position')::integer=di.position and (x->>'id')::bigint=di.alternative_id
+       ) then di.alternative_id else di.ingredient_id end
+     where di.drink_id=(new.special->>'id')::bigint and not di.optional
+     order by i.id for share of i loop
+     if not rec.on_hand or rec.check_note is not null
+     then raise exception 'Sold out'; end if;
+   end loop;
+   if not found then raise exception 'No ingredients'; end if;
+ end if;
+ return new;
+end $$;
+
+-- Use the immutable ticket, including a selected alternative, even after edits.
+create or replace function public.daizu_mark_out(ticket_id bigint, ingredient bigint) returns void
+ language plpgsql set search_path='' as $$
+declare label text;
+begin
+ update public.daizu_ingredients set on_hand=false where id=ingredient returning name into label;
+ if not found then raise exception 'No ingredient'; end if;
+ update public.daizu_orders set status='cancelled', missing=label
+ where id=ticket_id and status in ('received','brewing') and special->>'kind'='recipe'
+ and exists(select from jsonb_array_elements(special->'ingredients') x
+ where (x->>'id')::bigint=ingredient and not (x->>'optional')::boolean);
+ if not found then raise exception 'No open order'; end if;
+end $$;
+
+-- 17. DASHI SHOPPING LIST
+-- The household route sends stock IDs only. An empty array reads the list.
+create or replace function public.daizu_cabinet(ids bigint[]) returns jsonb
+language plpgsql security invoker set search_path = '' as $$
+declare
+  locked integer;
+  item record;
+  grocery text[];
+  listed text[] := '{}';
+  added text[] := '{}';
+  added_keys text[] := '{}';
+begin
+  if ids is null or cardinality(ids) > 8 or array_ndims(ids) > 1
+     or exists (select from unnest(ids) n where n is null or n <= 0) then
+    raise exception 'Invalid stock IDs' using errcode = '22023';
+  end if;
+
+  if cardinality(ids) > 0 then
+    -- Recheck stock under the same row locks as a reservation. A stale
+    -- selection fails the whole send before any shopping row is written.
+    perform 1 from public.daizu_ingredients
+      where id = any(ids) and not on_hand and group_name not in ('Prep', 'Essentials')
+        and length(btrim(name)) between 1 and 120 and name !~ '[[:cntrl:]]'
+      order by id for share;
+    get diagnostics locked = row_count;
+    if locked <> (select count(distinct n) from unnest(ids) n) then
+      raise exception 'Stock changed' using errcode = 'P0001';
+    end if;
+
+    -- Serialize the check and insert with other sends and Dashi's own
+    -- writes. Normal list reads continue. Dashi allows intentional extras.
+    lock table public.dashi_list_items in share row exclusive mode;
+  end if;
+
+  for item in
+    with goods as (
+      select id, btrim(name) as name from public.daizu_ingredients
+      where group_name not in ('Prep', 'Essentials')
+        and length(btrim(name)) between 1 and 120 and name !~ '[[:cntrl:]]'
+      union all
+      select null, name from public.dashi_list_items where not checked
+    ), labels as (
+      select id, name, lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g'))) as label
+      from goods
+    ), keyed as (
+      -- Keep qualifiers (e.g. dry vs sweet). Fold only the final plural,
+      -- following Dashi's singularize rules for berries, limes, leaves, etc.
+      select *, case
+        when label ~ '(^| )[^ ]{1,3}$|ss$|us$|is$' then label
+        when label ~ 'ies$' then left(label, -3) || 'y'
+        when label ~ '(ches|shes|xes|zes|oes|sses)$' then left(label, -2)
+        when label ~ '(eaves|oaves|[^aeiou]ves)$' then left(label, -3) || 'f'
+        when label ~ 's$' then left(label, -1)
+        else label end as match_key
+      from labels
+    )
+    select i.*, array_position(ids, i.id) as pick,
+      exists (select from keyed d where d.id is null and d.match_key = i.match_key) as active
+    from keyed i where i.id is not null
+    order by pick, i.id
+  loop
+    -- Selected rows come first so aliases within the batch also match.
+    if not item.active and not (item.match_key = any(added_keys)) then
+      if item.pick is null then continue; end if;
+
+      -- Dashi guessGrocery order for cabinet goods, including its bag fallback.
+      grocery := case
+        when item.label ~ '(juice|kombucha|seltzer|soda)' and item.label !~ '(lemon|lime|baking soda)' then array['bottle','dairy']
+        when item.label ~ '(cucumber|zucchini|squash)' then array['greens','produce']
+        when item.label ~ '(watermelon|apple|banana|pear|peach|plum|grape|berr|mango|melon)' then array['fruit','produce']
+        when item.label ~ '(lemon|lime|citrus|orange|yuzu)' then array['lemon','produce']
+        when item.label ~ '(rosemary|thyme|basil|herb|sage|mint)' then array['herbs','produce']
+        when item.label ~ 'ginger' then array['ginger','produce']
+        when item.label ~ '(ghee|butter)' then array['butter','dairy']
+        when item.label ~ '(cream|milk|half and half)' then array['cream','dairy']
+        when item.label ~ 'egg' then array['egg','dairy']
+        when item.label ~ '(honey|syrup|agave)' then array['honey','pantry']
+        when item.label ~ '(sake|vinegar|wine|beer|water)' then array['bottle','pantry']
+        when item.label ~ '(sesame|seed)' then array['seeds','spices']
+        when item.label ~ '(flour|baking soda|sugar)' then array['flour','pantry']
+        when item.label ~ '(salt|pepper|spice|cinnamon|clove|nutmeg|cardamom)' then array['shaker','spices']
+        else array['bag','other'] end;
+
+      insert into public.dashi_list_items (name, icon, aisle, qty_note, checked)
+        values (item.name, grocery[1], grocery[2], 'Daizu', false);
+      added := array_append(added, item.name);
+      added_keys := array_append(added_keys, item.match_key);
+    end if;
+    listed := array_append(listed, item.name);
+  end loop;
+  return jsonb_build_object('listed', listed, 'added', added);
+end $$;
+
+revoke execute on function public.daizu_cabinet(bigint[]) from public, anon, authenticated;
+grant execute on function public.daizu_cabinet(bigint[]) to service_role;

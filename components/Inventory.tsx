@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Order, Pour, ServiceMenu } from '@/lib/menu';
+import { Cabinet } from './Cabinet';
 import { Art } from './GlassIcon';
 
-async function service(change?: object): Promise<ServiceMenu> {
-  const r = await fetch('/api/service', {
+async function service(change?: object, inventory = false): Promise<ServiceMenu> {
+  const r = await fetch(inventory ? '/api/service?inventory' : '/api/service', {
     cache: 'no-store',
     ...(change
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change) }
@@ -18,7 +19,16 @@ async function service(change?: object): Promise<ServiceMenu> {
     );
   return r.json();
 }
-export function Inventory() {
+export function Inventory({ open, show }: { open: boolean; show: (value: boolean) => void }) {
+  const entry = useRef<HTMLButtonElement>(null);
+  const scroll = useRef<number | null>(null);
+  useEffect(() => {
+    if (!open && scroll.current != null) {
+      window.scrollTo(0, scroll.current);
+      entry.current?.focus({ preventScroll: true });
+      scroll.current = null;
+    }
+  }, [open]);
   const [menu, set] = useState<ServiceMenu | null>(null);
   const [adding, add] = useState('');
   const [error, fail] = useState('');
@@ -28,12 +38,14 @@ export function Inventory() {
     wait(true);
     fail('');
     try {
-      set(await service(change));
+      const next = await service(change, true);
+      set(next);
       if (change && 'op' in change && change.op === 'add') add('');
+      return next;
     } catch (e) {
       fail((e as Error).message);
       try {
-        set(await service());
+        set(await service(undefined, true));
       } catch {}
     } finally {
       wait(false);
@@ -42,6 +54,8 @@ export function Inventory() {
   useEffect(() => {
     update();
   }, []);
+  if (open && menu)
+    return <Cabinet menu={menu} busy={busy} error={error} update={update} close={() => show(false)} />;
   return (
     <section className="bottles" aria-busy={busy}>
       {error && (
@@ -77,6 +91,24 @@ export function Inventory() {
           >
             {copied ? 'Copied' : 'Copy guest link'}
           </button>
+          {!!menu.catalog?.length && (
+            <button
+              className="cabinetEntry"
+              ref={entry}
+              onClick={() => {
+                scroll.current = window.scrollY;
+                show(true);
+              }}
+            >
+              <span>
+                Secret menu
+                <small>
+                  {menu.recipes.length} of {menu.catalog.length} ready
+                </small>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
           <h2>beer &amp; wine</h2>
           <p>Count individual beers. Turn on the wines you’re pouring by the glass.</p>
           {['beer', 'wine'].map((kind) => (
@@ -194,7 +226,9 @@ export function Inventory() {
                           className={'hchip' + (i.on_hand ? '' : ' out')}
                           disabled={busy}
                           aria-pressed={i.on_hand}
-                          onClick={() => update({ op: 'stock', id: i.id, value: !i.on_hand })}
+                          onClick={() =>
+                            update({ op: 'stock', id: i.id, previous: i.on_hand, value: !i.on_hand })
+                          }
                         >
                           {i.name.toLowerCase()}
                         </button>

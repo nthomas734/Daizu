@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import {DRINKS, COCKTAILS} from '@/lib/menu';
 import {resolveSpecial} from '@/lib/service-server';
 import { sendPushover } from '@/lib/pushover';
 import { sendToRole } from '@/lib/push-server';
@@ -36,6 +37,8 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const sb = supabaseAdmin();
   const isCocktail = body.category === 'bar';
+  if (!body.special && !(isCocktail ? COCKTAILS : DRINKS).some(item => item.name === body.drink))
+    return NextResponse.json({ error: 'sold_out' }, { status: 409 });
   const special=body.special?await resolveSpecial(body):null;
   if(body.special&&!special)return NextResponse.json({error:'sold_out'},{status:409});
   if(special&&special.kind!=='recipe'){body.quantity=1;body.strength='standard'}

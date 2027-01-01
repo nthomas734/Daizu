@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readService } from '@/lib/service-server';
 import { supabaseAdmin } from '@/lib/supabase';
 const fail = (status = 400) => NextResponse.json({ error: 'Could not update the menu.' }, { status });
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    return NextResponse.json(await readService(), { headers: { 'Cache-Control': 'private, no-store' } });
+    return NextResponse.json(await readService(false, req.nextUrl.searchParams.has('inventory')), {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   } catch {
     return fail(503);
   }
@@ -45,8 +47,10 @@ export async function POST(req: NextRequest) {
     if (error) return fail(500);
   } else if (!Number.isSafeInteger(id)) return fail();
   else if (op === 'stock' && typeof value === 'boolean') {
-    const { error } = await db.from('daizu_ingredients').update({ on_hand: value }).eq('id', id);
-    if (error) return fail(500);
+    let query = db.from('daizu_ingredients').update({ on_hand: value }).eq('id', id);
+    if (typeof body.previous === 'boolean') query = query.eq('on_hand', body.previous);
+    const { data, error } = await query.select('id');
+    if (error || !data.length) return fail(409);
   } else if (op === 'out' && Number.isSafeInteger(body.ticket)) {
     const { error } = await db.rpc('daizu_mark_out', { ticket_id: body.ticket, ingredient: id });
     if (error) return fail(409);
@@ -65,5 +69,5 @@ export async function POST(req: NextRequest) {
       .select('id');
     if (error || !data.length) return fail(409);
   } else return fail();
-  return GET();
+  return GET(req);
 }

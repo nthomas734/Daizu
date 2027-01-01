@@ -134,15 +134,17 @@ export const RECIPES: Record<string, Recipe> = {
 };
 
 export type Pour = {id:number; board_name:string; name:string; note:string; kind:'beer'|'wine'; qty:number};
-export type Ingredient = {id:number; name:string; group_name:string; on_hand:boolean};
+export type Ingredient = {id:number; name:string; group_name:string; on_hand:boolean; bottle?:string|null; parts?:string[][]; prep?:string[]};
 export type BookDrink = {
  id:number; name:string; board_name:string; kind:'recipe'; side:'bar'|'cafe'; glass:string;
  garnish:string|null; method:string[]; source_book:string|null; source_page:string|null;
+ source_bar?:string|null; source_address?:string|null; check_note?:string|null;
  blurb:string; base:string|null; tastes:string[]; temp:'hot'|'iced'|'both'|null;
  milk:boolean; style:string|null; espresso:boolean;
- ingredients:(Ingredient & {amount:string; optional:boolean; spirit:boolean})[];
+ ingredients:(Ingredient & {amount:string; optional:boolean; spirit:boolean; position?:number; detail?:string|null; alternative?:Ingredient})[];
 };
 export type ServiceMenu = {
+ catalog?:BookDrink[];
  away?:{name:string;drinks:string[]}[]; pours:Pour[]; ingredients:Ingredient[]; recipes:BookDrink[]; hosting:boolean; off:string[]; milks:string[]
 };
 export type Order = {

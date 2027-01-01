@@ -150,11 +150,11 @@ export default function BaristaOrderPage({
   if(pour){fullIngredients=[];steps=[]}
   else if(book){
     fullIngredients=book.ingredients.map(i=>{
-      const amount=i.spirit?i.amount.replace(/^2 oz/,STRENGTH_TO_OZ[order.strength||'standard']):i.amount
+      const amount=i.spirit ? bookPour(i.amount, order.strength) : i.amount
       const label = i.name.toLowerCase();
-      const name = label === 'milk' && order.milk
+      const name = i.detail || (label === 'milk' && order.milk
         ? (order.temp === 'iced' ? 'cold ' : '') + order.milk + ' milk'
-        : /oz$/.test(amount) && (label === 'lemon' || label === 'lime') ? i.name + ' juice' : i.name;
+        : /oz$/.test(amount) && (label === 'lemon' || label === 'lime') ? i.name + ' juice' : i.name);
       return [amount,name,i.optional?'(optional)':''].filter(Boolean).join(' ')
     })
     steps=book.method
@@ -260,7 +260,7 @@ export default function BaristaOrderPage({
       )}
       {drip&&<DripMethod id={order.id} two={two} toggle={toggle}/>}
       {pour&&<PourInfo pour={pour}/>}
-      {book?.source_book && <p>{[book.source_book,book.source_page].filter(Boolean).join(' · ')}</p>}
+      {book?.source_book && <p>{[book.source_bar,book.source_book,book.source_page].filter(Boolean).join(' · ')}</p>}
       {order.notes && (
         <div style={{ marginTop: '14px', padding: '12px 16px', background: `${palette.bg}0D`, color: palette.bg, borderRadius: '12px', border: `0.5px solid ${palette.bg}22`, fontSize: '13px', fontStyle: 'italic' }}>
           &quot;{order.notes}&quot;
@@ -603,6 +603,16 @@ function formatQty(v: number): string {
   return String(whole);
 }
 
+// Match the house 1.5/2/2.5 ratio on each base spirit, including split
+// pours. Keep exact decimals so a batch does not compound rounding errors.
+function bookPour(amount: string, strength?: string): string {
+  if (strength !== 'light' && strength !== 'strong') return amount;
+  const parts = amount.match(/^(\d+(?:\.\d+)?)?([¼½¾⅛])? oz$/);
+  if (!parts || !(parts[1] || parts[2])) return amount;
+  const oz = Number(parts[1] || 0) + (FRACTIONS[parts[2]] || 0);
+  return (oz * (strength === 'light' ? 0.75 : 1.25)) + ' oz';
+}
+
 function scaleHint(line: string, mult: number): string | null {
   const s = line.trimStart();
   // Leading: optional decimal/integer, optional unicode fraction, optional unit word
@@ -614,6 +624,7 @@ function scaleHint(line: string, mult: number): string | null {
   if (value <= 0) return null; // no parseable number → no hint
   const unit = (m[3] || '').toLowerCase();
   const scaled = value * mult;
+  if (unit === 'oz' && m[1]?.includes('.') && scaled * 4 % 1 !== 0) return scaled + ' oz';
   if (VOLUME_UNITS.includes(unit)) return `${formatQty(scaled)} ${unit}`;
   if (COUNT_UNITS.includes(unit)) return formatQty(scaled); // number only — line already says the unit
   return null; // unknown/ambiguous unit ("large", "sugar", "coffee", "") → no hint

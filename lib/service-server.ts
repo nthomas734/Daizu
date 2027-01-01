@@ -1,7 +1,24 @@
 import type { ServiceMenu, BookDrink, Ingredient } from './menu';
 import { supabaseAdmin } from './supabase';
 
-export async function readService(guest = false): Promise<ServiceMenu> {
+// Use stable keys across pages. A truncated link set could otherwise hide
+// a missing ingredient and put an incomplete recipe on the board.
+async function catalogRows(table: string, key: string, second?: string) {
+  const db = supabaseAdmin();
+  const rows = [];
+  const limit = 500;
+  for (;;) {
+    let query = db.from(table).select('*', { count: 'exact' }).order(key);
+    if (second) query = query.order(second);
+    const { data, error, count } = await query.range(rows.length, rows.length + limit - 1);
+    if (error) throw error;
+    rows.push(...data);
+    if (count === null ? data.length < limit : rows.length >= count) return rows;
+    if (!data.length) throw Error('Incomplete catalog');
+  }
+}
+
+export async function readService(guest = false, inventory = false): Promise<ServiceMenu> {
   const db = supabaseAdmin();
   const { data, error } = await db.from('daizu_service').select('hosting').single();
   if (error) throw error;
@@ -24,32 +41,65 @@ export async function readService(guest = false): Promise<ServiceMenu> {
   if (guest) return menu;
   menu.milks = off.data.filter((x) => x.category === 'milks').map((x) => x.item_id);
   const [stock, drinks, links] = await Promise.all([
-    db.from('daizu_ingredients').select('*').order('name'),
-    db.from('daizu_drinks').select('*').order('id'),
-    db.from('daizu_drink_ingredients').select('*').order('position'),
+    catalogRows('daizu_ingredients', 'name'),
+    catalogRows('daizu_drinks', 'id'),
+    catalogRows('daizu_drink_ingredients', 'drink_id', 'position'),
   ]);
-  if (stock.error || drinks.error || links.error) throw stock.error || drinks.error || links.error;
-  menu.ingredients = stock.data;
-  const index = new Map<number, Ingredient>(stock.data.map((i) => [i.id, i]));
+  menu.ingredients = stock;
+  if (inventory) menu.catalog = [];
+  const index = new Map<number, Ingredient>(stock.map((i) => [i.id, i]));
+  function ingredient(id: number) {
+    const item = index.get(id);
+    if (!item) throw Error('Missing stock record');
+    return item;
+  }
   const away = new Map<string, string[]>();
-  for (const d of drinks.data) {
-    const ingredients: BookDrink['ingredients'] = links.data
+  for (const d of drinks) {
+    let base = d.base;
+    const originalLines: BookDrink['ingredients'] = links
       .filter((x) => x.drink_id === d.id)
-      .map((x) => ({
-        ...index.get(x.ingredient_id)!,
-        amount: x.amount,
-        optional: x.optional,
-        spirit: x.spirit,
-      }));
+      .sort((a, b) => a.position - b.position)
+      .map((x) => {
+        const original = ingredient(x.ingredient_id);
+        const alternative = x.alternative_id ? ingredient(x.alternative_id) : undefined;
+        return {
+          ...original,
+          alternative,
+          position: x.position,
+          amount: x.amount,
+          optional: x.optional,
+          spirit: x.spirit,
+          detail: x.detail,
+        };
+      });
+    // Keep the author's preferred pour and source details in the catalog.
+    // Only resolve substitutions on the orderable menu and its ticket.
+    const drink: BookDrink = { ...d, kind: 'recipe', ingredients: originalLines };
+    menu.catalog?.push(drink);
+    const ingredients = originalLines.map((i) => {
+      if (i.on_hand || !i.alternative?.on_hand) return i;
+      const chosen = links.find((x) => x.drink_id === d.id && x.position === i.position);
+      if (chosen?.alternative_base) base = chosen.alternative_base;
+      return { ...i, ...i.alternative, alternative: undefined, detail: null };
+    });
     if (
+      d.check_note ||
       !ingredients.some((x) => !x.optional) ||
       (d.milk && ['whole', 'oat'].every((x) => menu.milks.includes(x)))
     )
       continue;
-    const missing = [...new Set(ingredients.filter((i) => !i.optional && !i.on_hand).map((i) => i.name))];
-    if (missing.length === 1) away.set(missing[0], [...(away.get(missing[0]) || []), d.name]);
+    const missing = ingredients.filter((i) => !i.optional && !i.on_hand);
+    const names = new Set(missing.flatMap((i) => (i.alternative ? [i.name, i.alternative.name] : [i.name])));
+    for (const name of names) {
+      if (missing.every((i) => i.name === name || i.alternative?.name === name))
+        away.set(name, [...(away.get(name) || []), d.name]);
+    }
     if (missing.length) continue;
-    menu.recipes.push({ ...d, kind: 'recipe', ingredients: ingredients.filter((i) => i.on_hand) });
+    menu.recipes.push({
+      ...drink,
+      base,
+      ingredients: ingredients.filter((i) => i.on_hand).map(({ alternative, ...i }) => i),
+    });
   }
   menu.away = Array.from(away, ([name, drinks]) => ({ name, drinks }))
     .sort((a, b) => b.drinks.length - a.drinks.length)

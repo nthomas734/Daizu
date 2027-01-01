@@ -85,12 +85,14 @@ export default function BaristaHubPage() {
   const palette = COLORS.cafe;
   const viewport = useViewport();
   const isTablet = viewport === 'tablet';
+  const [cabinetOpen, showCabinet] = useState(false);
   const [tab, setTabState] = useState<Tab>('queue');
   // Opened from the bar menu (?from=bar): the header says "bartender" and
   // exit goes back to the bar menu. From the cafe menu it says "barista".
   const [fromBar, setFromBar] = useState(false);
   // Keep the tab in the URL so "back" from a beans screen returns to it
   const setTab = (t: Tab) => {
+    showCabinet(false);
     setTabState(t);
     const q = new URLSearchParams();
     if (t !== 'queue') q.set('tab', t);
@@ -210,12 +212,12 @@ export default function BaristaHubPage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: palette.bg, color: palette.cream, width: '100%' }}>
+    <div className={cabinetOpen ? 'cabinetOpen' : undefined} style={{ minHeight: '100vh', background: palette.bg, color: palette.cream, width: '100%' }}>
       <div style={{ minHeight: '100vh', fontFamily: "'Manrope', sans-serif", maxWidth: isTablet ? '1200px' : '480px', margin: '0 auto', width: '100%', paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}>
 
         {/* Header: the menu's own masthead, on the same green. Exit goes back
             to the menu he came from (cafe, or bar with ?from=bar). */}
-        <div style={{ padding: '16px 20px 4px', paddingTop: 'calc(16px + env(safe-area-inset-top, 0px))', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+        {!cabinetOpen && <div style={{ padding: '16px 20px 4px', paddingTop: 'calc(16px + env(safe-area-inset-top, 0px))', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', minWidth: 0 }}>
             <span style={{ alignSelf: 'center', display: 'flex' }}><Logo size={28} color={palette.brass} stroke={6} /></span>
             <span style={{ fontFamily: "'Fraunces', serif", fontSize: '26px', fontWeight: 300, letterSpacing: '-0.02em' }}>daizu</span>
@@ -227,7 +229,7 @@ export default function BaristaHubPage() {
           >
             ← {fromBar ? 'bar' : 'menu'}
           </button>
-        </div>
+        </div>}
 
         {tab === 'queue' && <AheadSection orders={ahead} palette={palette} onOrder={setOrder} />}
         {tab === 'queue' && (
@@ -237,9 +239,9 @@ export default function BaristaHubPage() {
         {tab === 'beans' && <BeansTab />}
         {tab === 'more' && (
           <>
-            <StatsBody palette={palette} outOfStock={outOfStock} isTablet={isTablet} />
-            <Inventory/>
-            <SettingsBody outOfStock={outOfStock} onToggle={toggleStock} batches={batches} onLogBatch={logBatch} palette={palette} />
+            {!cabinetOpen && <StatsBody palette={palette} outOfStock={outOfStock} isTablet={isTablet} />}
+            <Inventory open={cabinetOpen} show={showCabinet} />
+            {!cabinetOpen && <SettingsBody outOfStock={outOfStock} onToggle={toggleStock} batches={batches} onLogBatch={logBatch} palette={palette} />}
           </>
         )}
       </div>
