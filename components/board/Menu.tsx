@@ -131,7 +131,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
         const data = await r.json();
         if (!guest && process.env.NODE_ENV !== 'production') {
           const dev = await fetch('/api/out-of-stock').then((r) => r.json());
-          if (dev.outOfStock) data.off = dev.outOfStock.drinks;
+          if (dev.outOfStock) data.off = [...new Set([...data.off, ...dev.outOfStock.drinks])];
         }
         if (!stop) {
           setLoaded(true);
@@ -202,7 +202,8 @@ export function Menu({ guest = false }: { guest?: boolean }) {
   if (choice)
     return (
       <SpecialCard
-        key={choice.item.name}
+        key={'kind' in choice.item ? choice.item.kind + ':' + choice.item.id : choice.item.name}
+        refresh={() => reload((r) => r + 1)}
         choice={choice}
         guest={guest}
         menu={menu}
@@ -258,7 +259,12 @@ export function Menu({ guest = false }: { guest?: boolean }) {
       />
     );
   const ahead = mode === 'cafe' && <AheadStrip palette={palette} />;
-  const footer = <p className="forbean">— for bean&apos;s favorite human —</p>;
+  const footer = (
+    <>
+      {mode === 'bar' && !step && !selected && <GuestLinks menu={menu} navigate={navigate} wineOnly />}
+      <p className="forbean">— for bean&apos;s favorite human —</p>
+    </>
+  );
   return (
     <div
       data-finish="oxblood"

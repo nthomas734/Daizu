@@ -1,6 +1,8 @@
 'use client';
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
 import type { Choice, Step } from './Board';
+import { RecipeArt } from './RecipeArt';
+import { availablePairs, reviewPour, tonight, type OrderRecipe } from './ordering';
 import { Art } from '../GlassIcon';
 import { currentEndpoint } from '@/lib/push';
 import { HIGHBALL_SPIRITS, STRENGTH_LEVELS, type ServiceMenu, type Favorite } from '@/lib/menu';
@@ -24,17 +26,19 @@ export function SpecialCard({
   step,
   pick,
   sent,
+  refresh,
 }: {
   choice: Choice;
   guest: boolean;
   menu: ServiceMenu;
   step: Step | null;
   pick: (c: Choice | null) => void;
+  refresh: () => void;
   sent: (id: number) => void;
 }) {
   const { item, surprise } = choice;
   const special = 'kind' in item ? item : null;
-  const recipe = special?.kind === 'recipe' ? special : null;
+  const recipe: OrderRecipe | null = special?.kind === 'recipe' ? special : null;
   const pour = special && special.kind !== 'recipe' ? special : null;
   const side = recipe?.side || 'bar';
   const [name, setName] = useState('');
@@ -46,19 +50,27 @@ export function SpecialCard({
   );
   const milks = ['whole', 'oat'].filter((m) => !menu.milks.includes(m));
   const [milk, setMilk] = useState(recipe?.milk ? milks[0] : null);
-  const [spirit, setSpirit] = useState(
-    !special && item.name === 'HOUSE HIGHBALL' ? (HIGHBALL_SPIRITS[0].id as string) : null,
-  );
+  const highball = !special && item.name === 'HOUSE HIGHBALL';
+  const pairs = availablePairs(menu, HIGHBALL_SPIRITS);
+  const [spirit, setSpirit] = useState<string | null>(highball ? pairs[0]?.id ?? null : null);
+  const lostPair = highball && !pairs.some((s) => s.id === spirit);
   const [fav, setFav] = useState(false);
   const [usuals, setUsuals] = useState<Favorite[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [rejected, setRejected] = useState(false);
+  const notice = useRef<HTMLDivElement>(null);
+  // The card holds its original choice through polling. A featured recipe
+  // can be outside rotation, even on the household board.
+  const current = recipe && (step ? menu.recipes : tonight(menu, guest)).find((d) => d.id === recipe.id);
+  const change = recipe ? reviewPour(recipe, current || undefined, menu.ingredients, rejected, guest) : null;
   const unavailable = pour
-    ? !menu.pours.some((p) => p.id === pour.id && p.qty > 0)
-    : recipe
-      ? !menu.recipes.some((d) => d.id === recipe.id)
-      : menu.off.includes(item.name);
-  const other = menu.recipes.filter((d) => d.side === side && d.name !== item.name);
+    ? !menu.pours.some((p) => p.id === pour.id && p.kind === pour.kind && p.qty > 0)
+    : recipe ? !!change : lostPair || menu.off.includes(item.name);
+  const other = menu.recipes.filter((d) => d.side === side && d.id !== recipe?.id);
+  useEffect(() => {
+    if (change || lostPair || error) notice.current?.scrollIntoView({ block: 'center' });
+  }, [change?.message, change?.action, lostPair, error]);
   const key = guest ? 'daizu-visitor-name' : 'daizu-name';
   useEffect(() => {
     try {
@@ -99,9 +111,9 @@ export function SpecialCard({
         body: JSON.stringify({
           drink: item.name,
           category: side,
-          special: special ? { kind: special.kind, id: special.id } : null,
+          special: special ? { kind: special.kind, id: special.id, selection: recipe?.selection } : null,
           quantity: qty,
-          strength,
+          strength: recipe ? 'standard' : strength,
           spirit,
           temp,
           milk,
@@ -111,11 +123,15 @@ export function SpecialCard({
           pushEndpoint: guest ? null : await currentEndpoint(),
         }),
       });
+      if (r.status === 409) {
+        refresh();
+        if (recipe) setRejected(true);
+        else setError('That drink is no longer available.');
+        return;
+      }
       if (!r.ok) {
         setError(
-          r.status === 409
-            ? 'That drink is no longer available.'
-            : r.status === 403
+          r.status === 403
               ? 'The bar is closed.'
               : 'Couldn’t send your order. Please try again.',
         );
@@ -181,18 +197,18 @@ export function SpecialCard({
                 </p>
               )}
             </div>
-            <Art
+            {recipe?.side === 'bar' ? <RecipeArt recipe={recipe} /> : <Art
               name={
                 recipe?.side === 'cafe'
                   ? cups[item.name] ||
                     (temp === 'iced' ? 'highball' : recipe.milk ? 'LATTE' : recipe.glass || 'ESPRESSO')
                   : pour?.kind || recipe?.glass || item.name
               }
-            />
+            />}
             {recipe && (
               <>
                 <p className="blurb">{recipe.blurb}</p>
-                <p className="cnote">{recipe.ingredients.map((i) => i.name).join(' · ')}</p>
+                {!guest && <p className="cnote">{recipe.ingredients.map((i) => i.name).join(' · ')}</p>}
               </>
             )}
             {surprise && other.length > 0 && (
@@ -216,7 +232,8 @@ export function SpecialCard({
                 setName(u.customer);
                 setNotes(u.notes || '');
                 setQty(pour ? 1 : u.quantity || 1);
-                setStrength(u.strength || 'standard');
+                if (!recipe) setStrength(u.strength || 'standard');
+                if (highball && u.spirit) setSpirit(u.spirit);
                 if (recipe?.milk && u.milk && milks.includes(u.milk)) setMilk(u.milk);
                 if (recipe?.temp === 'both') setTemp(u.temp);
               }}
@@ -246,10 +263,13 @@ export function SpecialCard({
               milk,
               setMilk,
             )}
-          {spirit && pills('spirit', HIGHBALL_SPIRITS, spirit, setSpirit)}
+          {highball && pairs.length > 0 && pills('spirit and citrus',
+            pairs.map((s) => ({ id: s.id, note: '+ ' + s.citrus })), spirit,
+            (id) => { setSpirit(id); setError(''); })}
+          {lostPair && <p role="alert">{pairs.length ? 'Choose another spirit and citrus.' : 'No available alternative.'}</p>}
           {side === 'bar' && !pour && (
             <>
-              {recipe?.base !== 'none' && pills('strength', STRENGTH_LEVELS, strength, setStrength)}
+              {!recipe && pills('strength', STRENGTH_LEVELS, strength, setStrength)}
               <div className="sec">
                 <p className="mini">quantity</p>
                 <div className="qty">
@@ -297,7 +317,20 @@ export function SpecialCard({
               <span>{fav ? '✓' : ''}</span>save as a usual
             </button>
           )}
-          {error && <p role="alert">{error}</p>}
+          <div ref={notice}>
+            {change && (
+              <div className="sec" role="alert">
+                <p>{change.message}</p>
+                {change.replacement && <button type="button" className="pill" disabled={busy}
+                  onClick={() => {
+                    pick({ ...choice, item: change.replacement });
+                    setRejected(false);
+                    setError('');
+                  }}>{change.action}</button>}
+              </div>
+            )}
+            {error && !lostPair && <p role="alert">{error}</p>}
+          </div>
           <button className="send" disabled={busy || unavailable}>
             {busy ? 'Sending…' : unavailable ? (pour ? 'sold out' : 'unavailable') : 'send order →'}
           </button>

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { Order, Pour, ServiceMenu } from '@/lib/menu';
+import { Library } from './library/Library';
 import { Cabinet } from './Cabinet';
 import { Art } from './GlassIcon';
 
@@ -19,7 +20,13 @@ async function service(change?: object, inventory = false): Promise<ServiceMenu>
     );
   return r.json();
 }
-export function Inventory({ open, show }: { open: boolean; show: (value: boolean) => void }) {
+export function Inventory({ open, show, exitTab, badge, initial }: {
+  open: boolean; show: (value: boolean) => void;
+  exitTab: (tab: 'queue' | 'order' | 'beans' | 'more') => void;
+  badge: number; initial: string;
+}) {
+  const [legacy, setLegacy] = useState(false);
+  const [serviceRevision, changed] = useState(0);
   const entry = useRef<HTMLButtonElement>(null);
   const scroll = useRef<number | null>(null);
   useEffect(() => {
@@ -40,6 +47,7 @@ export function Inventory({ open, show }: { open: boolean; show: (value: boolean
     try {
       const next = await service(change, true);
       set(next);
+      if (change) changed(value => value + 1);
       if (change && 'op' in change && change.op === 'add') add('');
       return next;
     } catch (e) {
@@ -54,16 +62,16 @@ export function Inventory({ open, show }: { open: boolean; show: (value: boolean
   useEffect(() => {
     update();
   }, []);
-  if (open && menu)
-    return <Cabinet menu={menu} busy={busy} error={error} update={update} close={() => show(false)} />;
+  if (legacy && open && menu)
+    return <Cabinet menu={menu} busy={busy} error={error} update={update} close={() => { setLegacy(false); show(false); }} />;
   return (
     <section className="bottles" aria-busy={busy}>
-      {error && (
+      {!open && error && (
         <p role="alert">
           {error} <button onClick={() => update()}>Refresh</button>
         </p>
       )}
-      {menu && (
+      {!open && menu && (
         <>
           <div className="shelfHeading">
             <h2>guest ordering</h2>
@@ -91,12 +99,25 @@ export function Inventory({ open, show }: { open: boolean; show: (value: boolean
           >
             {copied ? 'Copied' : 'Copy guest link'}
           </button>
-          {!!menu.catalog?.length && (
+        </>
+      )}
+      <Library
+        key={serviceRevision}
+        initial={initial}
+        badge={badge}
+        exitTab={exitTab}
+        show={value => {
+          if (value) scroll.current = window.scrollY;
+          show(value);
+          if (!value && open) void update();
+        }}
+        fallback={menu && !!menu.catalog?.length && (
             <button
               className="cabinetEntry"
               ref={entry}
               onClick={() => {
                 scroll.current = window.scrollY;
+                setLegacy(true);
                 show(true);
               }}
             >
@@ -108,7 +129,10 @@ export function Inventory({ open, show }: { open: boolean; show: (value: boolean
               </span>
               <span aria-hidden="true">›</span>
             </button>
-          )}
+        )}
+      />
+      {!open && menu && (
+        <>
           <h2>beer &amp; wine</h2>
           <p>Count individual beers. Turn on the wines you’re pouring by the glass.</p>
           {['beer', 'wine'].map((kind) => (

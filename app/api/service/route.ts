@@ -4,7 +4,8 @@ import { supabaseAdmin } from '@/lib/supabase';
 const fail = (status = 400) => NextResponse.json({ error: 'Could not update the menu.' }, { status });
 export async function GET(req: NextRequest) {
   try {
-    return NextResponse.json(await readService(false, req.nextUrl.searchParams.has('inventory')), {
+    const menu=await readService(false, req.nextUrl.searchParams.has('inventory'));
+    return NextResponse.json(req.nextUrl.searchParams.has('pairs')?{pairs:menu.pairs}:menu, {
       headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch {

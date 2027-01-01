@@ -2,6 +2,7 @@
    The browser only projects and lights them. Letters come from the visible board. */
 import { calm, pressInk } from './ink';
 export const hardware = (() => {
+  const maxTiles = 20 * 12; // Tablet width, including both specials and the two rails.
   const blob = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const motion = new Int16Array(
     blob(
@@ -205,7 +206,7 @@ export const hardware = (() => {
     input(1, 3, gl.BYTE, true, 10, 6);
     input(2, 1, gl.UNSIGNED_BYTE, false, 10, 9);
     buffer(gl.ELEMENT_ARRAY_BUFFER, solid.subarray(8 + 10 * nv));
-    const instances = new Float32Array(200 * 10);
+    const instances = new Float32Array(maxTiles * 10);
     buffer(gl.ARRAY_BUFFER, instances, gl.DYNAMIC_DRAW);
     input(3, 4, gl.FLOAT, false, 40, 0, 1);
     input(4, 4, gl.FLOAT, false, 40, 16, 1);
@@ -297,7 +298,7 @@ export const hardware = (() => {
   // and dynamic type with a small CSS solid in place of the detailed mesh.
   function simple() {
     const surface = document.createElement('div'),
-      instances = new Float32Array(200 * 10);
+      instances = new Float32Array(maxTiles * 10);
     surface.className = 'machinery basic';
     const cache = [];
     const prepare = (tiles) => {
@@ -403,7 +404,7 @@ export const hardware = (() => {
     mask.append(loose, surface);
     const cells = Array.from(loose.querySelectorAll('.tile'));
     const N = cells.length;
-    if (!N || N > 200) {
+    if (!N || N > maxTiles) {
       mask.remove();
       light.remove();
       next.style.visibility = '';
