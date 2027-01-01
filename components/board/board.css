@@ -1108,6 +1108,21 @@
     transition: none;
   }
 }
+/* Unseen marker on the field's colour timeline. The page colour follows it (PhoneViewport). */
+#dez > .fieldTone {
+  position: absolute;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background-color: var(--bg);
+  transition: background-color 0.6s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #dez > .fieldTone {
+    transition: none;
+  }
+}
 #dez.tablet > .makerAccess {
   position: fixed;
 }

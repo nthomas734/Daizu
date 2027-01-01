@@ -13,35 +13,69 @@ import { Confirmation } from '../Confirmation';
 
 const empty: ServiceMenu = { hosting: false, off: [], milks: [], recipes: [], pours: [], ingredients: [] };
 
+// Set to a colour such as '#0A0A0A' to hold the page colour still instead of following the field.
+const PAGE_TONE: string | null = null;
+const channels = (color: string) => (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+
 function PhoneViewport({ bg }: { bg: string }) {
+  // An installed iPhone app can lay out one top inset short of the screen.
+  // Whatever shows below the page takes the page colour, which used to change
+  // in one step while the field faded. Walk it along the field's own timeline:
+  // the 0.6s tone, under the falling board's light for as long as that is up.
   useLayoutEffect(() => {
-    // With a translucent status bar, an installed iPhone app can start at
-    // screen y=0 but end both 100dvh and fixed bottom:0 one top inset early.
-    // Use the full screen only for the installed, full-width window.
-    if (!(navigator as Navigator & { standalone?: boolean }).standalone) return;
-    const body = document.body;
-    function fit() {
-      // Some versions keep the screen dimensions in portrait on rotation.
-      const { width, height } = window.screen;
-      const rows = innerWidth === width ? height : innerWidth === height ? width : 0;
-      if (rows) body.style.setProperty('--daizu-screen-height', rows + 'px');
-      else body.style.removeProperty('--daizu-screen-height');
+    const root = document.documentElement;
+    const theme = document.querySelector('meta[name="theme-color"]');
+    if (PAGE_TONE) {
+      root.style.backgroundColor = PAGE_TONE;
+      theme?.setAttribute('content', PAGE_TONE);
+      return;
     }
-    fit();
-    window.addEventListener('resize', fit);
-    window.addEventListener('pageshow', fit);
-    window.visualViewport?.addEventListener('resize', fit);
-    return () => {
-      window.removeEventListener('resize', fit);
-      window.removeEventListener('pageshow', fit);
-      window.visualViewport?.removeEventListener('resize', fit);
-      body.style.removeProperty('--daizu-screen-height');
-    };
-  }, []);
+    if (!root.style.backgroundColor) root.style.backgroundColor = bg;
+    const goal = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+    const until = performance.now() + 8000;
+    let frame = 0,
+      still = 0,
+      stamped = 0;
+    function follow(now: number) {
+      const tone = document.querySelector('#dez > .fieldTone');
+      let rgb = tone ? channels(getComputedStyle(tone).backgroundColor) : goal;
+      if (rgb.length < 3) rgb = goal;
+      const lights = document.querySelectorAll('#dez > .fallLight');
+      lights.forEach((light) => {
+        const style = getComputedStyle(light);
+        const over = channels(style.backgroundColor);
+        const cover = Number(style.opacity);
+        if (over.length === 3 && cover > 0) rgb = rgb.map((v, i) => v + (over[i] - v) * cover);
+      });
+      const arrived = !lights.length && rgb.every((v, i) => Math.abs(v - goal[i]) < 0.5);
+      still = arrived ? still + 1 : 0;
+      const done = still > 2 || now > until;
+      const color = done ? bg : 'rgb(' + rgb.map(Math.round).join(',') + ')';
+      root.style.backgroundColor = color;
+      if (done || now - stamped > 80) {
+        theme?.setAttribute('content', color);
+        stamped = now;
+      }
+      if (!done) frame = requestAnimationFrame(follow);
+    }
+    frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [bg]);
+  useLayoutEffect(
+    () => () => {
+      document.documentElement.style.removeProperty('background-color');
+    },
+    [],
+  );
+  // The fixed shell alone leaves the document no taller than the short window.
+  // Until 1215434 the page flowed at 100vh and the maker control sat in the
+  // corner. One inset of extra document height is the usual remedy. Not yet
+  // confirmed on a device. Harmless where the inset is 0.
   return (
     <style>{`
-      html{overflow:hidden;overscroll-behavior:none;background-color:${bg}}
-      body{position:fixed;inset:0;height:var(--daizu-screen-height,auto);min-height:0!important;
+      html{overflow:hidden;overscroll-behavior:none;background-color:${bg};
+           min-height:calc(100% + env(safe-area-inset-top,0px))}
+      body{position:fixed;inset:0;min-height:0!important;
            overscroll-behavior:none;display:flex;flex-direction:column;background:none!important}
     `}</style>
   );
@@ -130,8 +164,9 @@ export function Menu({ guest = false }: { guest?: boolean }) {
   const palette = mode === 'bar' ? COLORS.bar : COLORS.cafe;
   const bg = privateMenu ? (mode === 'bar' ? '#421821' : '#10241D') : palette.bg;
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
-  }, [bg]);
+    // On phones PhoneViewport moves this with the page colour.
+    if (tablet) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  }, [bg, tablet]);
   function navigate(next: Step | null) {
     setSelected(null);
     setLang('en');
@@ -232,6 +267,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
     >
       {!tablet && <PhoneViewport bg={bg} />}
       <div id="dez" className={`app pal-${mode}${privateMenu ? '2' : ''} ${tablet ? 'tablet' : 'phone'}`}>
+        {!tablet && <i className="fieldTone" aria-hidden="true" />}
         {tablet ? (
           <>
             {header}
