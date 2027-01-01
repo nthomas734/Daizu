@@ -195,8 +195,13 @@ export function Menu({ guest = false }: { guest?: boolean }) {
       className={tablet ? 'tabletFrame' : guest ? 'phoneFrame guestDemo' : 'phoneFrame daily'}
       style={{ background: bg }}
     >
+      {/* In standalone iOS, 100dvh can be shorter than the fixed viewport.
+          Let both insets size the flex column, including the area behind the status bar. */}
       {!tablet && (
-        <style>{`html,body{height:100%;overflow:hidden;overscroll-behavior:none;background-color:${bg}!important}body{position:fixed;inset:0;height:100dvh;min-height:0!important;display:flex;flex-direction:column}`}</style>
+        <style>{`
+          html,body{overflow:hidden;overscroll-behavior:none;background-color:${bg}!important}
+          body{position:fixed;inset:0;min-height:0!important;display:flex;flex-direction:column}
+        `}</style>
       )}
       <div id="dez" className={`app pal-${mode}${privateMenu ? '2' : ''} ${tablet ? 'tablet' : 'phone'}`}>
         {tablet ? (
@@ -235,6 +240,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
         )}
         {!guest && (
           <BaristaDot
+            mode={mode}
             onOpen={() => router.push(mode === 'bar' ? '/barista?from=bar' : '/barista')}
             palette={palette}
           />
@@ -492,9 +498,13 @@ function PreviewPane({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BaristaDot — long-press the brass shaker to enter /barista
+// BaristaDot — long-press the cup or shaker to enter /barista
 // ─────────────────────────────────────────────────────────────────────────────
-function BaristaDot({ onOpen, palette }: { onOpen: () => void; palette: { brass: string } }) {
+function BaristaDot({ mode, onOpen, palette }: {
+  mode: 'bar' | 'cafe';
+  onOpen: () => void;
+  palette: { brass: string };
+}) {
   const [pressing, setPressing] = useState(false);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -522,7 +532,7 @@ function BaristaDot({ onOpen, palette }: { onOpen: () => void; palette: { brass:
       style={{
         position: 'fixed',
         bottom: 'var(--maker-bottom,14px)',
-        right: '14px',
+        right: 'max(14px, env(safe-area-inset-right))',
         width: '44px',
         height: '44px',
         borderRadius: '50%',
@@ -543,12 +553,13 @@ function BaristaDot({ onOpen, palette }: { onOpen: () => void; palette: { brass:
     >
       <span
         style={{
+          display: 'flex',
           opacity: pressing ? 0.9 : 0.35,
           transform: pressing ? 'scale(1.15)' : 'none',
           transition: 'all .2s ease',
         }}
       >
-        <Art name="access" size={20} color={palette.brass} />
+        <Art name={mode === 'bar' ? 'access' : 'cafeAccess'} size={20} color={palette.brass} />
       </span>
     </button>
   );

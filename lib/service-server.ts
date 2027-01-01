@@ -1,5 +1,6 @@
 import type { ServiceMenu, BookDrink, Ingredient } from './menu';
 import { supabaseAdmin } from './supabase';
+import { wineBoardLabel } from './wine';
 
 // Use stable keys across pages. A truncated link set could otherwise hide
 // a missing ingredient and put an incomplete recipe on the board.
@@ -37,6 +38,7 @@ export async function readService(guest = false, inventory = false): Promise<Ser
   ]);
   if (pours.error || off.error) throw pours.error || off.error;
   menu.pours = guest ? pours.data.filter((p) => p.qty > 0).map((p) => ({ ...p, qty: 1 })) : pours.data;
+  for (const pour of menu.pours) pour.board_name = wineBoardLabel(pour);
   menu.off = off.data.filter((x) => x.category === 'drinks').map((x) => x.item_id);
   if (guest) return menu;
   menu.milks = off.data.filter((x) => x.category === 'milks').map((x) => x.item_id);

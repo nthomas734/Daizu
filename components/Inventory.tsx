@@ -133,7 +133,7 @@ export function Inventory({ open, show }: { open: boolean; show: (value: boolean
                   }}
                 >
                   <label>
-                    Menu name
+                    {kind === 'wine' ? 'Wine type' : 'Menu name'}
                     <input
                       name="name"
                       maxLength={15}

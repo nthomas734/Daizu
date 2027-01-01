@@ -195,7 +195,9 @@ export function makeBoard(host) {
         text: ' ' + p.board_name,
         act: 'pourDrink',
         v: String(p.id),
-        aria: p.name.toLowerCase(),
+        aria: (p.kind === 'wine' && p.board_name !== p.name.toUpperCase()
+          ? p.board_name + ', ' + p.name
+          : p.name).toLowerCase(),
       }));
       if (pages > 1)
         rows.push({ text: dots('MORE', mo.page + 1 + '/' + pages), act: 'shelfPage', aria: 'more drinks' });
