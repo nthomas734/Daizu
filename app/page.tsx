@@ -341,41 +341,70 @@ export default function MenuPage() {
   );
 
   // ───────────────────────────────────────────────────────────────────────────
-  // PHONE LAYOUT — unchanged from original
+  // PHONE LAYOUT — keep the menu still unless its contents need to scroll.
   // ───────────────────────────────────────────────────────────────────────────
   if (!isTablet) {
     return (
       <div
         style={{
-          minHeight: '100vh',
+          flex: '1 1 0',
+          minHeight: 0,
+          width: '100%',
+          maxWidth: '512px', // 480px of content plus the original side padding
+          margin: '0 auto',
           background: palette.bg,
-          padding: '28px 16px 60px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '28px',
           transition: 'background 600ms ease',
-          position: 'relative',
-          maxWidth: '480px',
-          margin: '0 auto',
         }}
       >
-        {header}
-      {mode === 'cafe' && <AheadStrip palette={palette} />}
-        {board}
-        <p
+        {/* Mounted only on this screen. Keep the iOS document still and let
+            the update banner, when present, take its share of the viewport.
+            Override the root layout's inline 100vh minimum on mobile. */}
+        <style>{`
+          html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+          body {
+            position: fixed;
+            inset: 0;
+            height: 100dvh;
+            min-height: 0 !important;
+            display: flex;
+            flex-direction: column;
+          }
+        `}</style>
+        <div style={{ padding: 'max(28px, env(safe-area-inset-top, 0px)) 16px 0' }}>
+          {header}
+        </div>
+        <div
+          key={mode}
           style={{
-            textAlign: 'center',
-            fontFamily: "'Geist Mono', monospace",
-            fontSize: '10px',
-            letterSpacing: '0.2em',
-            color: palette.brass,
-            opacity: 0.6,
-            textTransform: 'uppercase',
-            margin: 0,
+            flex: '1 1 0',
+            minHeight: 0,
+            overflowY: 'auto',
+            overscrollBehavior: 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '28px',
+            padding: '28px 16px 60px',
           }}
         >
-          — for bean&apos;s favorite human —
-        </p>
+          {mode === 'cafe' && <AheadStrip palette={palette} />}
+          {board}
+          <p
+            style={{
+              textAlign: 'center',
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: '10px',
+              letterSpacing: '0.2em',
+              color: palette.brass,
+              opacity: 0.6,
+              textTransform: 'uppercase',
+              margin: 0,
+            }}
+          >
+            — for bean&apos;s favorite human —
+          </p>
+        </div>
         <BaristaDot onOpen={() => router.push(mode === 'bar' ? '/barista?from=bar' : '/barista')} palette={palette} />
       </div>
     );
