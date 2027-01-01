@@ -808,3 +808,64 @@ end $$;
 
 revoke execute on function public.daizu_cabinet(bigint[]) from public, anon, authenticated;
 grant execute on function public.daizu_cabinet(bigint[]) to service_role;
+
+-- 18. PRIVATE RECIPE ARCHIVE
+-- Registration is independent of availability, stock and the guest menu.
+-- A permanent edition/variant key survives changes to title, page or attribution.
+-- Nullable links identify an existing serving record. They never publish one.
+create table if not exists public.daizu_archive (
+  source_key text primary key check (source_key ~ '^[a-z0-9-]+(/[a-z0-9-]+)+$'),
+  kind text not null check (kind in ('drink','prep')),
+  source_book text not null,
+  display_name text not null check (btrim(display_name) <> ''),
+  board_name text check (length(btrim(board_name)) between 1 and 15),
+  in_rotation boolean,
+  reviewed boolean not null default false,
+  drink_id bigint unique references public.daizu_drinks(id) on delete set null,
+  prep_id bigint unique references public.daizu_ingredients(id) on delete set null,
+  check ((kind='drink' and in_rotation is not null and prep_id is null)
+      or (kind='prep' and in_rotation is null and board_name is null and drink_id is null))
+);
+create unique index if not exists daizu_archive_label on public.daizu_archive(upper(board_name))
+  where board_name is not null;
+
+-- Append a revision on an approved correction. Never overwrite a source or
+-- copy its review notes onto a service record. Highest revision is current.
+create table if not exists public.daizu_archive_revisions (
+  source_key text references public.daizu_archive(source_key),
+  revision integer check (revision > 0),
+  source_file text not null,
+  record jsonb not null check (jsonb_typeof(record)='object' and record ? 'name'
+    and not (record ?| array['review','unresolved'])),
+  review jsonb not null default '[]' check (jsonb_typeof(review)='array'),
+  metadata jsonb not null default '{}' check (jsonb_typeof(metadata)='object'),
+  imported_at timestamptz not null default now(),
+  primary key (source_key,revision)
+);
+
+-- Zero-based source positions, including repeated ingredients and equipment.
+-- Choices are ordered, and an empty amount remains unknown.
+create table if not exists public.daizu_archive_lines (
+  source_key text,
+  revision integer,
+  position integer check (position >= 0),
+  printed_name text not null,
+  amount text,
+  detail text,
+  optional boolean not null,
+  alternatives text[] not null default '{}',
+  prep_key text references public.daizu_archive(source_key),
+  primary key (source_key,revision,position),
+  foreign key (source_key,revision) references public.daizu_archive_revisions(source_key,revision)
+);
+create index if not exists daizu_archive_uses_prep on public.daizu_archive_lines(prep_key)
+  where prep_key is not null;
+
+alter table public.daizu_archive enable row level security;
+alter table public.daizu_archive_revisions enable row level security;
+alter table public.daizu_archive_lines enable row level security;
+revoke all on public.daizu_archive,public.daizu_archive_revisions,public.daizu_archive_lines
+  from public,anon,authenticated,service_role;
+grant select on public.daizu_archive,public.daizu_archive_lines to service_role;
+grant select (source_key,revision,source_file,record,metadata,imported_at)
+  on public.daizu_archive_revisions to service_role;
