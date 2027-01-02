@@ -1,10 +1,20 @@
 import { GlassType } from '@/lib/menu';
+import cocktails from './cocktail-art.json';
+// House tap targets are keyed by the existing board IDs.
+const houseArt: Record<string,string> = {
+  'OLD FASHIONED':'low-cube-peel', 'GIN & TONIC':'tall-wheel-highball',
+  DAIQUIRI:'coupe-wheel', 'ESPRESSO TINI':'coupe-beans', 'GOLD COAST':'coupe-foam',
+  'GARDEN MULE':'tall-berryMint-highball', NEGRONI:'low-cube-peel', 'HOUSE HIGHBALL':'tall-club-highball'
+};
 import drawings from './art.json';
 
 // Only checked-in SVG paths are rendered. Drink names select a key, never markup.
 export function Art({ name, size, color = 'currentColor' }: { name: string; size?: number; color?: string }) {
-  if (!Object.hasOwn(drawings, name)) return null;
-  const svg = drawings[name as keyof typeof drawings];
+  const key = Object.hasOwn(houseArt, name) ? houseArt[name]
+    : name.startsWith('serve:') ? name.slice(6) : '';
+  const svg = Object.hasOwn(cocktails, key) ? cocktails[key as keyof typeof cocktails]
+    : Object.hasOwn(drawings, name) ? drawings[name as keyof typeof drawings] : null;
+  if (!svg) return null;
   return (
     <span
       aria-hidden

@@ -1219,3 +1219,8 @@ begin
 end $$;
 revoke execute on function public.daizu_restore_receipt(jsonb) from public, anon, authenticated;
 grant execute on function public.daizu_restore_receipt(jsonb) to service_role;
+
+-- 21. Private order page copy, attached by archive source_key at import time.
+-- New drinks and earlier snapshots can still use the standard card.
+alter table public.daizu_drinks add column if not exists order_card jsonb;
+alter table public.daizu_service add column if not exists house_cards jsonb;

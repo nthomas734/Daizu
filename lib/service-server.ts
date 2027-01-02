@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import type { ServiceMenu, BookDrink, Ingredient } from './menu';
 import { supabaseAdmin } from './supabase';
+import { whiskeyDrink, whiskeyOptions } from '@/components/board/ordering';
 import { wineBoardLabel } from './wine';
 
 // Use stable keys across pages. A truncated link set could otherwise hide
@@ -71,7 +72,7 @@ export async function readService(guest = false, inventory = false): Promise<Ser
 }
 async function selectMenu(guest: boolean, inventory: boolean, order?: Offered): Promise<ServiceMenu> {
   const db = supabaseAdmin();
-  const { data, error } = await db.from('daizu_service').select('hosting').single();
+  const { data, error } = await db.from('daizu_service').select('*').single();
   if (error) throw error;
   const menu: ServiceMenu = {
     hosting: data.hosting,
@@ -83,6 +84,13 @@ async function selectMenu(guest: boolean, inventory: boolean, order?: Offered): 
     specials: [],
   };
   if (guest && !menu.hosting) return menu;
+  // Visitors only see the public menu copy, never the house measurements.
+  if (data.house_cards) {
+    const cards: NonNullable<ServiceMenu['houses']> = data.house_cards;
+    menu.houses = guest ? Object.fromEntries(Object.entries(cards).map(([id,c]) => [
+      id, {name:c.name, by:c.by, note:c.note, icon:c.icon, hint:c.hint, bourbonNote:c.bourbonNote}
+    ])) : cards;
+  }
   const [pours, off, stock, drinks, links] = await Promise.all([
     db.from('daizu_pours').select('*').order('id'),
     db.from('daizu_out_of_stock').select('category,item_id'),
@@ -95,10 +103,13 @@ async function selectMenu(guest: boolean, inventory: boolean, order?: Offered): 
   for (const p of menu.pours) p.board_name = wineBoardLabel(p);
   const disabled = new Set<string>(off.data.filter((i) => i.category === 'drinks').map((i) => i.item_id));
   const on = new Set(stock.filter((s) => s.on_hand).map((s) => s.name));
+  const whiskey = whiskeyOptions(stock);
+  menu.whiskey = whiskey;
   menu.pairs = pairings.filter(([, a, b]) => on.has(a) && on.has(b)).map(([id]) => id);
-  for (const [name, items] of Object.entries(regulars))
-    if (!items.every((n) => on.has(n)) || (name === 'HOUSE HIGHBALL' && !menu.pairs.length))
-      disabled.add(name);
+  for (const [name, items] of Object.entries(regulars)) {
+    const stocked = items.every(n => n === 'Rye' && whiskeyDrink(name) ? whiskey.length > 0 : on.has(n));
+    if (!stocked || (name === 'HOUSE HIGHBALL' && !menu.pairs.length)) disabled.add(name);
+  }
   menu.off = [...disabled];
   if (!guest) {
     menu.milks = off.data.filter((i) => i.category === 'milks').map((i) => i.item_id);
@@ -155,7 +166,7 @@ async function selectMenu(guest: boolean, inventory: boolean, order?: Offered): 
         kind: 'recipe',
         base,
         ingredients,
-        icon: d.illustration || d.glass,
+        icon: d.order_card?.icon || d.illustration || d.glass,
         glassLabel: d.glass_label,
         versionNote: d.maker_note ?? undefined,
       };
@@ -270,5 +281,7 @@ export async function resolveSpecial(
     return null;
   if (item.milk && (!body.milk || !['whole', 'oat'].includes(body.milk) || menu.milks.includes(body.milk)))
     return null;
+  // A ticket keeps the selected ingredients and drawing, never the entire order page.
+  delete item.order_card;
   return item;
 }

@@ -10,6 +10,27 @@ export type OrderRecipe = BookDrink & {
 };
 export type OrderMenu = ServiceMenu & { specials?: OrderRecipe[]; pairs?: string[] };
 
+export function whiskeyDrink(name: string) {
+  return name === 'OLD FASHIONED' || name === 'GOLD COAST';
+}
+
+export function whiskeyOptions(stock: ServiceMenu['ingredients']) {
+  return (['rye', 'bourbon'] as const).flatMap(kind => {
+    const row = stock.find(s => s.name.toLowerCase() === kind && s.on_hand);
+    if (!row) return [];
+    const bottle = row.bottle?.trim();
+    const label = bottle?.replace(/ Bottled-in-Bond$/i, '') || row.name;
+    const name = !bottle || bottle.toLowerCase().endsWith(kind) ? bottle || row.name : bottle + ' ' + kind;
+    return [{kind, label, name}];
+  });
+}
+
+export function acceptsWhiskey(menu: ServiceMenu, drink: string, spirit: unknown) {
+  if (!whiskeyDrink(drink)) return true;
+  // Old clients omit the bottle. Their original order is always rye.
+  return menu.whiskey?.some(w => spirit == null ? w.kind === 'rye' : w.name === spirit) ?? spirit == null;
+}
+
 export function tonight(menu: OrderMenu, guest: boolean) {
   if (guest && !menu.hosting) return [];
   return (menu.specials ?? []).slice(0, 2).filter((d) => d.kind === 'recipe' && d.side === 'bar');

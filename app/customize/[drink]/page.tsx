@@ -1,13 +1,12 @@
 'use client';
 
 import { use, useEffect, useRef, useState } from 'react';
-import { useHighball } from '@/components/board/useHighball';
+import { CocktailOrder } from '@/components/board/CocktailOrder';
 import { useRouter } from 'next/navigation';
 import {Art} from '@/components/GlassIcon';
 import { currentEndpoint } from '@/lib/push';
 import {
   COCKTAILS,
-  COCKTAIL_NOTE_PLACEHOLDERS,
   COLORS,
   DRINKS,
   EXTRAS,
@@ -15,7 +14,6 @@ import {
   MILKS,
   MILK_DRINKS,
   NOTE_PLACEHOLDERS,
-  STRENGTH_LEVELS,
   SWEETNESS_LEVELS,
   SYRUPS,
 } from '@/lib/menu';
@@ -34,18 +32,19 @@ export default function CustomizePage({
   const backUrl = fromBar ? '/?mode=bar' : '/';
   const drinkName = decodeURIComponent(drinkParam).toUpperCase();
 
-  // Detect category — try cocktails first, then coffee
   const cocktail = COCKTAILS.find((c) => c.name === drinkName);
-  const coffee = DRINKS.find((d) => d.name === drinkName);
-  const isCocktail = !!cocktail;
-  const drink = cocktail ?? coffee;
+  if (cocktail) return <CocktailOrder key={drinkName} initial={cocktail}
+    back={() => router.push(backUrl)}
+    sent={(id) => router.push('/confirm/'+id+(fromBar?'?from=bar':''))} />;
+  return <CoffeeOrder drinkName={drinkName} backUrl={backUrl} fromBar={fromBar} />;
+}
 
-  const palette = isCocktail ? COLORS.bar : COLORS.cafe;
-  const isMilkDrink = !isCocktail && MILK_DRINKS.includes(drinkName);
+function CoffeeOrder({drinkName,backUrl,fromBar}:{drinkName:string;backUrl:string;fromBar:boolean}) {
+  const router = useRouter();
+  const drink = DRINKS.find((d) => d.name === drinkName);
+  const palette = COLORS.cafe;
+  const isMilkDrink = MILK_DRINKS.includes(drinkName);
   const drip=drinkName==='DRIP COFFEE';
-  const isHighball = drinkName === 'HOUSE HIGHBALL';
-  const {spirit,setSpirit,spirits,lostPair,message:pairMessage}=useHighball(isHighball);
-
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [name, setName] = useState('');
   // The name last ordered under on this phone: usuals are shown only for it
@@ -68,10 +67,6 @@ export default function CustomizePage({
   const [sweetness, setSweetness] = useState('normal');
   const [extras, setExtras] = useState<string[]>([]);
 
-  // Bar-only state
-  const [strength, setStrength] = useState<'light' | 'standard' | 'strong'>('standard');
-  const [quantity, setQuantity] = useState(1);
-
   // Shared
   const [notes, setNotes] = useState('');
   const [saveAsFav, setSaveAsFav] = useState(false);
@@ -84,16 +79,15 @@ export default function CustomizePage({
   const [when, setWhen] = useState<'now' | 'morning'>('now');
   const [wantAt, setWantAt] = useState<number | null>(null);
   useEffect(() => {
-    if (isCocktail) return;
     setMorning(nextMorning());
     fetch('/api/mornings', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d) => { if (d.mornings) setMornings(d.mornings); })
       .catch(() => {});
-  }, [isCocktail]);
+  }, []);
 
   // Rotate notes placeholder
-  const placeholders = isCocktail ? COCKTAIL_NOTE_PLACEHOLDERS : NOTE_PLACEHOLDERS;
+  const placeholders = NOTE_PLACEHOLDERS;
   const [phIndex, setPhIndex] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setPhIndex((i) => (i + 1) % placeholders.length), 3500);
@@ -133,11 +127,7 @@ export default function CustomizePage({
   };
 
   const applyFavorite = (fav: Favorite) => {
-    if (fav.category === 'bar') {
-      if (fav.strength) setStrength(fav.strength);
-      if (fav.quantity) setQuantity(fav.quantity);
-      if (fav.spirit) setSpirit(fav.spirit);
-    } else {
+    if (fav.category !== 'bar') {
       setTemp(drip?'hot':fav.temp);
       const favMilk = fav.milk ?? (isMilkDrink ? 'whole' : null);
       setMilk(favMilk && off.milks.includes(favMilk) ? MILKS.find((m) => !off.milks.includes(m.id))?.id ?? favMilk : favMilk);
@@ -153,7 +143,7 @@ export default function CustomizePage({
     setArr(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id]);
   };
 
-  const aheadOn = !isCocktail && !!mornings?.on && !!morning;
+  const aheadOn = !!mornings?.on && !!morning;
   const choices = aheadOn ? slots(morning!, { drink: drinkName, temp }, mornings!) : [];
   const easyFrom = aheadOn ? earliestWant(morning!, { drink: drinkName, temp }, mornings!) : 0;
   const forMorning = aheadOn && when === 'morning' && wantAt != null;
@@ -171,20 +161,9 @@ export default function CustomizePage({
   };
 
   const handleSubmit = async () => {
-    if (!drink || lostPair || tooSoon) return;
+    if (!drink || tooSoon) return;
     setSubmitting(true);
-    const payload = isCocktail
-      ? {
-          category: 'bar' as const,
-          drink: drink.name,
-          strength,
-          quantity,
-          spirit: isHighball ? spirit : null,
-          notes,
-          customer: name.trim() || 'Dez',
-          saveAsFav,
-        }
-      : {
+    const payload = {
           category: 'cafe' as const,
           drink: drink.name,
           temp,
@@ -315,8 +294,7 @@ export default function CustomizePage({
         />
       </Section>
 
-      {!isCocktail && (
-        <>
+      <>
           {!drip&&<Section label="temperature" palette={palette}>
             <div style={{ display: 'flex', flexWrap:'wrap', gap: '8px' }}>
               {(['hot', 'iced'] as const).map((t) => (
@@ -407,113 +385,7 @@ export default function CustomizePage({
               ))}
             </div>
           </Section>
-        </>
-      )}
-
-      {isCocktail && (
-        <>
-          {isHighball && (
-            <Section label="spirit and citrus" palette={palette}>
-              {pairMessage && <p role="status">{pairMessage}</p>}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {spirits.map((s) => (
-                  <Pill
-                    key={s.id}
-                    active={spirit === s.id}
-                    onClick={() => setSpirit(s.id)}
-                    palette={palette}
-                  >
-                    {s.label} + {s.citrus}
-                  </Pill>
-                ))}
-              </div>
-            </Section>
-          )}
-
-          <Section label="strength" palette={palette}>
-            <div style={{ display: 'flex', flexWrap:'wrap', gap: '8px' }}>
-              {STRENGTH_LEVELS.map((s) => (
-                <Pill
-                  key={s.id}
-                  active={strength === s.id}
-                  onClick={() => setStrength(s.id as 'light' | 'standard' | 'strong')}
-                  palette={palette}
-                >
-                  <span>{s.label}</span>
-                  <span style={{ fontSize: '9px', marginLeft: '6px', opacity: 0.7 }}>
-                    {s.note}
-                  </span>
-                </Pill>
-              ))}
-            </div>
-          </Section>
-
-          <Section label="quantity" palette={palette}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <button
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  background: 'transparent',
-                  border: `1px solid ${palette.brass}66`,
-                  borderRadius: '10px',
-                  color: palette.cream,
-                  fontSize: '20px',
-                  fontFamily: "'Geist Mono', monospace",
-                  cursor: quantity <= 1 ? 'default' : 'pointer',
-                  opacity: quantity <= 1 ? 0.4 : 1,
-                }}
-              >
-                −
-              </button>
-              <span
-                style={{
-                  fontFamily: "'Fraunces', serif",
-                  fontSize: '28px',
-                  fontWeight: 300,
-                  color: palette.cream,
-                  minWidth: '32px',
-                  textAlign: 'center',
-                }}
-              >
-                {quantity}
-              </span>
-              <button
-                onClick={() => setQuantity((q) => Math.min(4, q + 1))}
-                disabled={quantity >= 4}
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  background: 'transparent',
-                  border: `1px solid ${palette.brass}66`,
-                  borderRadius: '10px',
-                  color: palette.cream,
-                  fontSize: '20px',
-                  fontFamily: "'Geist Mono', monospace",
-                  cursor: quantity >= 4 ? 'default' : 'pointer',
-                  opacity: quantity >= 4 ? 0.4 : 1,
-                }}
-              >
-                +
-              </button>
-              {quantity > 1 && (
-                <span
-                  style={{
-                    fontSize: '12px',
-                    color: palette.brass,
-                    fontStyle: 'italic',
-                    marginLeft: '8px',
-                  }}
-                >
-                  {quantity} drinks
-                </span>
-              )}
-            </div>
-          </Section>
-        </>
-      )}
+      </>
 
       <Section label="notes" palette={palette}>
         <textarea
@@ -621,7 +493,7 @@ export default function CustomizePage({
 
       <button
         onClick={handleSubmit}
-        disabled={submitting || lostPair || !!tooSoon}
+        disabled={submitting || !!tooSoon}
         style={{
           position: 'fixed',
           // stay above the iPhone home indicator in the installed PWA
