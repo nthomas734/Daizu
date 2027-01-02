@@ -6,6 +6,7 @@ import { Logo } from '@/components/Logo';
 import {DripMethod,OutButton,PourInfo} from '@/components/Inventory'
 import {brewMethod} from '@/lib/menu'
 import type { OrderRecipe } from '@/components/board/ordering';
+import { whiskeyDrink } from '@/components/board/ordering';
 import { RecipeArt } from '@/components/board/RecipeArt';
 import { Art } from '@/components/GlassIcon';
 import { useViewport } from '@/lib/useViewport';
@@ -179,6 +180,11 @@ export default function BaristaOrderPage({
       if (pair && glass) glass = { ...glass, garnish: pair.citrus + ' wedge' };
     }
     steps = cocktailRecipe.steps;
+    if (whiskeyDrink(order.drink) && order.spirit) {
+      const useBottle = (text: string) => text.replace('Rittenhouse rye', () => order.spirit!);
+      fullIngredients = fullIngredients.map(useBottle);
+      steps = steps.map(useBottle);
+    }
   } else {
     const recipe = drip?brewMethod(two):RECIPES[order.drink] || RECIPES.LATTE;
     const bagRecipe = beanRecipe;
@@ -254,9 +260,9 @@ export default function BaristaOrderPage({
         )}
       </div>
       {isCocktail && glass && (
-        <div style={{ marginTop: '14px', padding: '14px 16px', background: palette.bg, color: palette.cream, borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div style={{ ...{'--ink-paper':palette.bg}, marginTop: '14px', padding: '14px 16px', background: palette.bg, color: palette.cream, borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '14px' }}>
           {book ? <RecipeArt recipe={book} size={44} color={palette.brass} />
-            : <Art name={glass.glass} size={44} color={palette.brass} />}
+            : <Art name={cocktailRecipe ? order.drink : glass.glass} size={44} color={palette.brass} />}
           <div>
             <p style={{ margin: 0, fontFamily: "'Geist Mono', monospace", fontSize: '10px', letterSpacing: '0.2em', color: palette.brass, textTransform: 'uppercase' }}>glassware</p>
             <p style={{ margin: '2px 0 6px', fontSize: '14px' }}>{glass.glassLabel}</p>

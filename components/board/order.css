@@ -1,0 +1,730 @@
+.order-screen {
+  -webkit-font-smoothing: auto;
+  --wine: #421821;
+  --cream: #fff1d9;
+  --brass: #d8b897;
+  --rule: #d8b89747;
+  --edge: #d8b89778;
+  --ink-paper: var(--wine);
+  --serif: DaizuLibraryFraunces, Georgia, serif;
+  --mono: DaizuLibraryGeist, monospace;
+  font:
+    15px/1.5 DaizuLibraryManrope,
+    sans-serif;
+  color: var(--cream);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+}
+:where(.order-screen) * {
+  box-sizing: border-box;
+}
+:where(.order-screen) [hidden] {
+  display: none !important;
+}
+:where(.order-screen) button,
+:where(.order-screen) input,
+:where(.order-screen) textarea {
+  font: inherit;
+  color: inherit;
+  border: none;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+:where(.order-screen) button,
+:where(.order-screen) summary {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  min-height: 44px;
+}
+:where(.order-screen) button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+:where(.order-screen) button,
+:where(.order-screen) summary,
+:where(.order-screen) .tick {
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+:where(.order-screen) button:active:enabled:not(:focus-visible),
+:where(.order-screen) summary:active:not(:focus-visible) {
+  transform: scale(0.98);
+}
+:where(.order-screen) :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+:where(.order-screen) [tabindex='-1']:focus {
+  outline: 0;
+}
+:where(.order-screen) h1,
+:where(.order-screen) h2,
+:where(.order-screen) p,
+:where(.order-screen) ul,
+:where(.order-screen) figure {
+  margin: 0;
+}
+:where(.order-screen) h1,
+:where(.order-screen) h2,
+:where(.order-screen) .serif {
+  font: 300 44px/1.04 var(--serif);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+:where(.order-screen) h1,
+:where(.order-screen) .serif {
+  text-transform: lowercase;
+}
+:where(.order-screen) .mono,
+:where(.order-screen) summary {
+  font: 400 11px/1.35 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--brass);
+}
+:where(.order-screen) .scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  scroll-padding-block: 10px;
+}
+.order-screen {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--wine);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  color-scheme: dark;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+:where(.order-screen) .view {
+  --gutter: clamp(18px, 5.9cqi, 26px);
+  margin: auto;
+  height: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+:where(.order-screen) .page {
+  flex: 1;
+  padding: 0 var(--gutter) 16px;
+}
+:where(.order-screen) .bar {
+  padding: 12px var(--gutter) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:where(.order-screen) .bar button {
+  font-size: 11px;
+}
+:where(.order-screen) .bar button:first-child {
+  text-align: left;
+}
+:where(.order-screen) .bar button:last-child:not(:first-child) {
+  text-align: right;
+}
+:where(.order-screen) .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28%;
+  gap: 8px;
+  align-items: center;
+  margin: 17px 0 18px;
+}
+:where(.order-screen) .hero h1 {
+  font-size: clamp(32px, 11.3cqi, 48px);
+}
+:where(.order-screen) .hero h1.long {
+  font-size: clamp(30px, 9.2cqi, 38px);
+}
+:where(.order-screen) .credit {
+  color: var(--brass);
+  font-size: 14px;
+  line-height: 1.4;
+  margin-top: 9px;
+  text-wrap: pretty;
+}
+:where(.order-screen) .art {
+  display: block;
+  color: var(--brass);
+  pointer-events: none;
+}
+:where(.order-screen) .art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: auto;
+}
+:where(.order-screen) .hero .art {
+  width: 110%;
+  justify-self: center;
+}
+:where(.order-screen) .taste {
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+:where(.order-screen) .story {
+  margin-top: 25px;
+}
+:where(.order-screen) .story .mono {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 9px;
+}
+:where(.order-screen) .story .mono:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--rule);
+}
+:where(.order-screen) .story p {
+  color: #f0d7ba;
+  font: 300 19px/1.36 var(--serif);
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+:where(.order-screen) details {
+  margin: 23px 0 0;
+  border-block: 1px solid var(--rule);
+}
+:where(.order-screen) summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 51px;
+  list-style: none;
+  font-size: 11px;
+}
+:where(.order-screen) summary::-webkit-details-marker {
+  display: none;
+}
+:where(.order-screen) summary:after {
+  content: '+';
+  font: 400 21px var(--mono);
+  letter-spacing: 0;
+}
+:where(.order-screen) details[open] summary:after {
+  content: '−';
+}
+:where(.order-screen) .recipe {
+  padding: 0 0 17px;
+  font-size: 14px;
+}
+:where(.order-screen) .recipe ul {
+  padding: 0 0 10px;
+  list-style: none;
+}
+:where(.order-screen) .recipe li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(36%);
+  gap: 14px;
+  margin: 0 0 10px;
+}
+:where(.order-screen) .recipe li small {
+  display: block;
+  font-size: 13px;
+  color: var(--brass);
+  text-wrap: pretty;
+}
+:where(.order-screen) .amount {
+  text-align: right;
+  font: 400 13px/1.6 var(--mono);
+}
+:where(.order-screen) .recipe p {
+  font-size: 13px;
+  text-wrap: pretty;
+  margin-top: 4px;
+}
+:where(.order-screen) .recipe p span {
+  color: var(--brass);
+  margin-right: 8px;
+}
+:where(.order-screen) .recipe .source {
+  color: var(--brass);
+  margin-top: 12px;
+}
+:where(.order-screen) #fields {
+  padding-top: 25px;
+}
+:where(.order-screen) .pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: 18px;
+  margin-bottom: 19px;
+}
+:where(.order-screen) label,
+:where(.order-screen) .caption {
+  display: block;
+}
+:where(.order-screen) .caption {
+  margin-bottom: 8px;
+}
+:where(.order-screen) .field,
+:where(.order-screen) .stepper {
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  min-height: 48px;
+}
+:where(.order-screen) .field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 13px;
+  font-size: 16px;
+  line-height: 1.45;
+  caret-color: var(--cream);
+}
+:where(.order-screen) .field::placeholder {
+  color: #c5a497;
+  opacity: 1;
+}
+:where(.order-screen) .field:focus {
+  border-color: var(--cream);
+  outline: 1px solid var(--cream);
+  outline-offset: -1px;
+}
+:where(.order-screen) textarea.field {
+  resize: none;
+  min-height: 68px;
+  max-height: 150px;
+  field-sizing: content;
+}
+:where(.order-screen) .stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+}
+:where(.order-screen) .stepper button {
+  width: 44px;
+  height: 46px;
+  font-size: 21px;
+}
+:where(.order-screen) .stepper output {
+  font: 300 25px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+:where(.order-screen) #usual {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  font-size: 14px;
+}
+:where(.order-screen) .tick {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+:where(.order-screen) [aria-pressed='true'] .tick {
+  background: var(--brass);
+  color: var(--wine);
+}
+:where(.order-screen) [aria-pressed='true'] .tick:before {
+  content: '✓';
+  font-weight: 700;
+}
+:where(.order-screen) #saved button {
+  text-align: left;
+  color: var(--brass);
+  width: 100%;
+  margin-bottom: 12px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:where(.order-screen) .foot {
+  flex: none;
+  padding: 10px var(--gutter) 22px;
+}
+:where(.order-screen) .primary {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  background: var(--cream);
+  color: var(--wine);
+  font: 600 13px/1.3 var(--mono);
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+  border-radius: 14px;
+  padding: 12px;
+}
+:where(.order-screen) .foot p {
+  text-align: center;
+  color: var(--brass);
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+:where(.order-screen) #reference {
+  margin-top: 24px;
+  color: var(--brass);
+  font-size: 14px;
+}
+:where(.order-screen) #reference p {
+  margin-top: 7px;
+}
+:where(.order-screen) .shelf {
+  padding: 12px var(--gutter) 6px;
+}
+:where(.order-screen) .shelf h1 {
+  font-size: 36px;
+  margin-bottom: 18px;
+}
+:where(.order-screen) #count {
+  display: block;
+  font-size: 12px;
+  margin: 11px 0 4px;
+  color: var(--brass);
+}
+:where(.order-screen) .entry {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  border-top: 1px solid var(--rule);
+  padding: 16px 0;
+}
+:where(.order-screen) .entry:after {
+  content: '›';
+  font-size: 21px;
+  color: var(--brass);
+}
+:where(.order-screen) .entry .serif {
+  font-size: 23px;
+  display: block;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+:where(.order-screen) .entry .credit {
+  margin-top: 5px;
+  display: block;
+  font-size: 13px;
+}
+:where(.order-screen) .entry .mono {
+  font-size: 10px;
+  margin-top: 7px;
+  display: block;
+  letter-spacing: 0.1em;
+}
+:where(.order-screen) .empty {
+  padding-block: 32px;
+  text-align: center;
+}
+:where(.order-screen) .empty button {
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:where(.order-screen) #ticket .page {
+  padding-top: 30px;
+}
+:where(.order-screen) #ticket h1 {
+  margin: 12px 0 26px;
+}
+:where(.order-screen) #ticket .art {
+  width: 100px;
+  margin-bottom: 22px;
+}
+:where(.order-screen) #ticket p {
+  margin-bottom: 15px;
+  white-space: pre-wrap;
+}
+:where(.order-screen) #ticket .muted {
+  color: var(--brass);
+  font-size: 14px;
+}
+@container (max-width:360px) {
+  :where(.order-screen) .hero {
+    margin: 10px 0 15px;
+  }
+  :where(.order-screen) .hero h1 {
+    font-size: 10.4cqi;
+  }
+  :where(.order-screen) .hero h1.long {
+    font-size: 8.7cqi;
+  }
+  :where(.order-screen) .taste {
+    font-size: 15px;
+  }
+  :where(.order-screen) .story {
+    margin-top: 20px;
+  }
+  :where(.order-screen) .story p {
+    font-size: 18px;
+  }
+  :where(.order-screen) .pair {
+    grid-template-columns: minmax(0, 1fr) 116px;
+    gap: 12px;
+  }
+  :where(.order-screen) .entry {
+    gap: 10px;
+    grid-template-columns: 41px 1fr auto;
+  }
+}
+@media (max-height: 750px) {
+  :where(.order-screen) .bar {
+    padding-top: 4px;
+  }
+  :where(.order-screen) .foot {
+    padding-block: 8px 12px;
+  }
+  :where(.order-screen) .primary {
+    min-height: 48px;
+  }
+  :where(.order-screen) .hero {
+    margin-block: 7px 12px;
+  }
+  :where(.order-screen) .story,
+  :where(.order-screen) details {
+    margin-top: 17px;
+  }
+  :where(.order-screen) #fields {
+    padding-top: 18px;
+  }
+}
+@media (max-height: 480px) {
+  :where(.order-screen) .shelf h1 {
+    display: none;
+  }
+  :where(.order-screen) .shelf {
+    padding-top: 0;
+  }
+  :where(.order-screen) .shelf #count {
+    margin: 4px 0;
+  }
+  :where(.order-screen) .bar {
+    padding-top: 0;
+  }
+  :where(.order-screen) .foot {
+    padding-block: 4px 6px;
+  }
+  :where(.order-screen) .foot p {
+    margin-bottom: 3px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(.order-screen) .bar button:hover,
+  :where(.order-screen) summary:hover,
+  :where(.order-screen) #saved button:hover,
+  :where(.order-screen) .empty button:hover {
+    color: var(--cream);
+  }
+  :where(.order-screen) .entry:hover,
+  :where(.order-screen) .stepper button:enabled:hover {
+    background: #fff1d90b;
+  }
+  :where(.order-screen) .primary:hover {
+    background: #f9dfbc;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.order-screen) button,
+  :where(.order-screen) summary,
+  :where(.order-screen) .tick {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+:where(.order-screen) #ingredients {
+  margin-top: 21px;
+}
+:where(.order-screen) #ingredients summary {
+  min-height: 46px;
+  gap: 8px;
+}
+:where(.order-screen) #ingredients summary:after {
+  font-size: 17px;
+  width: 13px;
+}
+:where(.order-screen) #ingredients summary span {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.095em;
+}
+:where(.order-screen) #ingredients[open] summary span {
+  font-size: 0;
+}
+:where(.order-screen) #ingredients[open] summary span:after {
+  content: 'less';
+  font-size: 10px;
+}
+:where(.order-screen) #ingredients:not([open]) {
+  border-bottom: none;
+}
+
+:where(.order-screen) #names {
+  padding: 0 0 17px;
+  margin-top: -2px;
+  color: #f4dfc6;
+  font-size: 15px;
+  line-height: 1.6;
+  border-bottom: 1px solid var(--rule);
+  text-wrap: pretty;
+}
+:where(.order-screen) #names span:not(:last-child):after {
+  content: ' · ';
+  padding-inline: 1px;
+  color: var(--brass);
+}
+:where(.order-screen) #names:first-letter {
+  text-transform: uppercase;
+}
+:where(.order-screen) #fields {
+  padding-top: 20px;
+}
+:where(.order-screen) .pair {
+  margin-bottom: 0;
+}
+:where(.order-screen) #request,
+:where(.order-screen) #pairing {
+  margin-top: 18px;
+}
+:where(.order-screen) #pairing {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  margin-inline: 0;
+}
+:where(.order-screen) #pairing legend {
+  padding: 0;
+}
+:where(.order-screen) #pairing div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+:where(.order-screen) #pairing button {
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  font-size: 14px;
+}
+:where(.order-screen) #pairing [aria-pressed='true'] {
+  border-color: var(--cream);
+  background: #fff1d914;
+  font-weight: 700;
+}
+:where(.order-screen) #pairing [aria-pressed='true']:before {
+  content: '✓ ';
+  margin-right: 2px;
+}
+@media (max-width: 819px), (max-height: 539px) {
+  :where(.order-screen) #ingredients {
+    margin-top: 17px;
+  }
+}
+
+:where(.order-screen) #bottles {
+  border: none;
+  padding: 0;
+  margin: 20px 0 0;
+  min-width: 0;
+}
+:where(.order-screen) #bottles legend {
+  padding: 0;
+}
+:where(.order-screen) #bottles .choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+:where(.order-screen) #bottles button {
+  position: relative;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  text-align: left;
+  padding: 9px 12px 10px;
+  min-height: 56px;
+  line-height: 1.3;
+  font-size: 15px;
+}
+:where(.order-screen) #bottles button[aria-pressed='true'] {
+  border-color: var(--cream);
+  background: #fff1d90c;
+}
+:where(.order-screen) #bottles button[aria-pressed='true']:after {
+  content: '✓';
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-size: 14px;
+}
+:where(.order-screen) #bottles small {
+  display: block;
+  font-size: 13px;
+  color: var(--brass);
+  text-transform: capitalize;
+  margin-top: 3px;
+}
+@container (max-width:355px) {
+  :where(.order-screen) #bottles button {
+    padding: 8px;
+    font-size: 14px;
+  }
+}
+.order-screen .art .daizu-art {
+  width: 100%;
+  vertical-align: top;
+}
+.order-screen details[open] + #names {
+  display: none;
+}
+.order-screen .again,
+.order-screen .retry {
+  text-decoration: underline;
+  color: var(--brass);
+  text-underline-offset: 4px;
+}
+.order-screen .notice {
+  margin: 14px 0;
+}
+.order-screen #saved button {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (min-width: 820px) and (min-height: 540px) {
+  .order-screen .view {
+    max-width: 402px;
+    max-height: 874px;
+    --gutter: 23.718px;
+  }
+  .order-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .order-screen .view {
+    width: 100%;
+  }
+  .order-screen .hero h1 {
+    font-size: 45.426px;
+  }
+  .order-screen .hero h1.long {
+    font-size: 36.984px;
+  }
+}

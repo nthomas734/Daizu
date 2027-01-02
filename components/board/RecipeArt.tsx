@@ -1,4 +1,5 @@
 import { Art } from '../GlassIcon';
+import cocktails from '../cocktail-art.json';
 import drawings from '../art.json';
 import type { OrderRecipe } from './ordering';
 
@@ -14,6 +15,7 @@ export function RecipeArt({
   color?: string;
 }) {
   let key = recipe.icon || recipe.glass;
+  if (Object.hasOwn(cocktails, key)) return <Art name={'serve:' + key} size={size} color={color} />;
   if (recipe.glass === 'unspecified' && !Object.hasOwn(drawings, key)) {
     if (/\bdrip\b/i.test(recipe.board_name)) key = 'drip';
     if (/\bshake(n)?\b/i.test(recipe.board_name)) key = 'shaken';

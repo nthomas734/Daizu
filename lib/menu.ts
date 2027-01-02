@@ -135,7 +135,14 @@ export const RECIPES: Record<string, Recipe> = {
 
 export type Pour = {id:number; board_name:string; name:string; note:string; kind:'beer'|'wine'; qty:number};
 export type Ingredient = {id:number; name:string; group_name:string; on_hand:boolean; bottle?:string|null; parts?:string[][]; prep?:string[]};
+export type Whiskey = { kind: 'rye' | 'bourbon'; label: string; name: string };
+export type OrderCard = {
+  name: string; by: string; icon: string; note: string; story?: string | null;
+  book?: string; page?: string; glass?: string; serves?: string; batch?: boolean;
+  labels: Record<string, {item:string; name:string; detail?:string; alternatives?:string[]; amount?:string}>;
+};
 export type BookDrink = {
+ order_card?: OrderCard;
  selection?:string; icon?:string; glassLabel?:string|null; equipment?:(string|{item:string;amount?:string})[]; versionNote?:string;
  in_rotation?:boolean; featured?:number|null;
  id:number; name:string; board_name:string; kind:'recipe'; side:'bar'|'cafe'; glass:string;
@@ -145,7 +152,13 @@ export type BookDrink = {
  milk:boolean; style:string|null; espresso:boolean;
  ingredients:(Ingredient & {amount:string; optional:boolean; spirit:boolean; position?:number; detail?:string|null; alternative?:Ingredient})[];
 };
+export type HouseCard = {
+ name: string; by: string; icon: string; note: string; hint?: string; bourbonNote?: string;
+ glass?: string; garnish?: string; lines?: { name:string; amount:string; detail?:string|null }[];
+};
 export type ServiceMenu = {
+ houses?: Record<string,HouseCard>;
+ whiskey?: Whiskey[];
  specials?:BookDrink[]; pairs?:string[];
  catalog?:BookDrink[];
  away?:{name:string;drinks:string[]}[]; pours:Pour[]; ingredients:Ingredient[]; recipes:BookDrink[]; hosting:boolean; off:string[]; milks:string[]
@@ -184,6 +197,7 @@ export type Order = {
 };
 
 export type Favorite = {
+  subcategory?: string | null;
   id: number;
   label: string;
   drink: string;

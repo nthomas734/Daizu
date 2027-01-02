@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { availablePairs, tonight, type OrderMenu } from '@/components/board/ordering';
+import { acceptsWhiskey, whiskeyDrink, availablePairs, tonight, type OrderMenu } from '@/components/board/ordering';
 import { readService, resolveSpecial } from '@/lib/service-server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { sendToRole } from '@/lib/push-server';
@@ -12,6 +12,14 @@ function guestMenu(menu: OrderMenu) {
   const open = menu.hosting;
   return {
     hosting: open,
+    houses: open ? Object.fromEntries(COCKTAILS.flatMap(({name:key}) => {
+      const card = menu.houses?.[key];
+      if (!card || menu.off.includes(key)) return [];
+      const {name, by, icon, note, hint, bourbonNote} = card;
+      return [[key,{name,by,icon,note,hint,bourbonNote}]];
+    })) : {},
+    whiskey: open && COCKTAILS.some(d => whiskeyDrink(d.name) && !menu.off.includes(d.name))
+      ? menu.whiskey?.map(({kind,label,name}) => ({kind,label,name})) : [],
     off: open ? COCKTAILS.filter((d) => menu.off.includes(d.name)).map((d) => d.name) : [],
     pairs: open ? availablePairs(menu, HIGHBALL_SPIRITS).map(({ id }) => id) : [],
     pours: open ? menu.pours.filter((p) => p.qty > 0).map(({ kind, id, name, board_name, note }) =>
@@ -134,13 +142,15 @@ export async function POST(req: NextRequest) {
     return reply({}, 400);
   if (highball && !availablePairs(menu, HIGHBALL_SPIRITS).some((s) => s.id === b.spirit))
     return reply({}, 409);
+  const whiskey = cocktail && whiskeyDrink(cocktail.name);
+  if (whiskey && !acceptsWhiskey(menu, b.drink, b.spirit)) return reply({}, 409);
   const order = {
     customer,
     drink: recipe?.name ?? pour?.name ?? b.drink,
     notes: b.notes,
     quantity,
     strength,
-    spirit: highball ? b.spirit : null,
+    spirit: highball || whiskey ? b.spirit ?? null : null,
     special: recipe || pour || undefined,
   };
   const { data: id, error } = await supabaseAdmin().rpc('daizu_guest_order', {

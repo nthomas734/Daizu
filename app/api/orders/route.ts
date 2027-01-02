@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
-import { availablePairs } from '@/components/board/ordering';
+import { availablePairs, acceptsWhiskey, whiskeyDrink } from '@/components/board/ordering';
 import {DRINKS, COCKTAILS, HIGHBALL_SPIRITS} from '@/lib/menu';
 import {readService, resolveSpecial} from '@/lib/service-server';
 import { sendPushover } from '@/lib/pushover';
@@ -50,9 +50,10 @@ export async function POST(req: NextRequest) {
   } else if (isCocktail) {
     const menu = await readService().catch(() => null);
     if (!menu) return NextResponse.json({ error: 'service_unavailable' }, { status: 503 });
-    if (menu.off.includes(body.drink) || (body.drink === 'HOUSE HIGHBALL' &&
+    if (!acceptsWhiskey(menu, body.drink, body.spirit) || menu.off.includes(body.drink) || (body.drink === 'HOUSE HIGHBALL' &&
         !availablePairs(menu, HIGHBALL_SPIRITS).some((s) => s.id === body.spirit)))
       return NextResponse.json({ error: 'sold_out' }, { status: 409 });
+    if (!whiskeyDrink(body.drink) && body.drink !== 'HOUSE HIGHBALL') body.spirit = null;
   }
   if(body.drink==='DRIP COFFEE'&&!isCocktail){
     body.temp='hot';body.milk=null;
@@ -99,12 +100,14 @@ export async function POST(req: NextRequest) {
   }
 
   // Optionally save as a favorite
-  if (body.saveAsFav) {
+  const cocktail = isCocktail && (!special || special.kind === 'recipe');
+  if (body.saveAsFav && (!cocktail || (typeof body.customer === 'string' && body.customer.trim().toLowerCase() === 'dez'))) {
     const favLabel = isCocktail
       ? `${body.drink.toLowerCase()}${body.strength && body.strength !== 'standard' ? ` (${body.strength})` : ''}`
       : `${body.drink.toLowerCase()} (${body.temp})`;
     await sb.from('daizu_favorites').insert({
       label: favLabel,
+      ...(cocktail && special ? { subcategory: 'recipe:' + special.id } : {}),
       category: body.category || 'cafe',
       drink: body.drink,
       temp: body.temp ?? null,

@@ -7,6 +7,7 @@ import { Logo } from '../Logo';
 import { Art } from '@/components/GlassIcon';
 import { AheadStrip } from '@/components/AheadStrip';
 import { Board, GuestLinks, Bean, first, type Step, type Choice } from './Board';
+import { CocktailOrder } from './CocktailOrder';
 import { SpecialCard } from './SpecialCard';
 import { rememberStep, readStep } from './return';
 import { Confirmation } from '../Confirmation';
@@ -199,28 +200,37 @@ export function Menu({ guest = false }: { guest?: boolean }) {
         <p>{failed ? 'Can’t reach the bar.' : loaded ? 'The bar is closed.' : 'daizu'}</p>
       </div>
     );
-  if (choice)
+  if (choice) {
+    const sent = (id: number) => {
+      if (!guest) {
+        rememberStep(id, step);
+        router.push('/confirm/' + id + (mode === 'bar' ? '?from=bar' : ''));
+        return;
+      }
+      history.replaceState(null, '', '/guest?ticket=' + id);
+      setTicket(String(id));
+      pick(null);
+    };
+    const refreshMenu = () => reload(r => r + 1);
+    const { item, surprise } = choice;
+    if (!('kind' in item) || (item.kind === 'recipe' && item.side === 'bar')) {
+      return <CocktailOrder key={'kind' in item ? item.id : item.name}
+        initial={item} guest={guest} service={menu} featured={!step}
+        refresh={refreshMenu} back={() => pick(null)} surprise={surprise} sent={sent} />;
+    }
     return (
       <SpecialCard
-        key={'kind' in choice.item ? choice.item.kind + ':' + choice.item.id : choice.item.name}
-        refresh={() => reload((r) => r + 1)}
+        key={item.kind + ':' + item.id}
+        refresh={refreshMenu}
         choice={choice}
         guest={guest}
         menu={menu}
         step={step}
         pick={pick}
-        sent={(id) => {
-          if (!guest) {
-            rememberStep(id, step);
-            router.push('/confirm/' + id + (mode === 'bar' ? '?from=bar' : ''));
-            return;
-          }
-          history.replaceState(null, '', '/guest?ticket=' + id);
-          setTicket(String(id));
-          pick(null);
-        }}
+        sent={sent}
       />
     );
+  }
   const header = (
     <header className="mast">
       <div className="brand">
@@ -420,7 +430,9 @@ function PreviewPane({
               gap: '14px',
             }}
           >
-            <Art name={drinkName} size={48} color={palette.brass} />
+            <span style={{ ...{'--ink-paper':palette.bg}, display:'inline-flex' }}>
+              <Art name={drinkName} size={48} color={palette.brass} />
+            </span>
             <div>
               <p
                 style={{

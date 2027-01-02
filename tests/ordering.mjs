@@ -168,3 +168,42 @@ test('An unlisted recipe, missing guest token or late stock conflict never write
   assert.equal(await post(body.special), 409);
   assert.equal(state.writes.length, 0);
 });
+
+test('Whiskey service exposes only the bottles on hand, with a rye default for older phones', () => {
+  const whiskey = ordering.whiskeyOptions([
+    { name:'Bourbon', bottle:'Example', on_hand:true, prep:['private'] },
+    { name:'Rye', bottle:'House Bottled-in-Bond', on_hand:true },
+    { name:'Gin', on_hand:true },
+  ]);
+  assert.deepEqual(whiskey, [
+    {name:'House Bottled-in-Bond rye', label:'House', kind:'rye'},
+    {name:'Example bourbon', label:'Example', kind:'bourbon'},
+  ]);
+  assert.equal(ordering.acceptsWhiskey({whiskey},'GOLD COAST',null),true);
+  assert.equal(ordering.acceptsWhiskey({whiskey:whiskey.slice(1)},'GOLD COAST',null),false);
+  assert.deepEqual(ordering.whiskeyOptions([{name:'Bourbon',on_hand:false}]),[]);
+});
+
+for (const actor of ['guest','orders']) {
+  test(actor+' validates the selected bottle again and never substitutes a missing bourbon', async () => {
+    const state=routes();
+    const order={...visitor,drink:'OLD FASHIONED',strength:'standard',spirit:'Example bourbon'};
+    state.menu.whiskey=ordering.whiskeyOptions([{name:'Bourbon',bottle:'Example',on_hand:true}]);
+    assert.equal((await state[actor].POST(req(order))).status,200);
+    assert.equal(state.writes[0].spirit,order.spirit);
+    state.menu.whiskey=ordering.whiskeyOptions([{name:'Rye',on_hand:true}]);
+    assert.equal((await state[actor].POST(req(order))).status,409);
+    assert.equal(state.writes.length,1);
+  });
+}
+
+test('Guest projections drop private order copy. Only an explicit Dez can save a recipe by ID.',async()=>{
+  const state=routes();
+  state.menu.houses={'OLD FASHIONED':{name:'House',note:'Bright',lines:['private amounts']}};
+  state.menu.specials=[{...recipe,order_card:{story:'private story',labels:{}}}];
+  assert.doesNotMatch(JSON.stringify(await (await state.guest.GET(req())).json()),/order_card|private story|private amounts/);
+  await state.orders.POST(req({...body,saveAsFav:true}));
+  assert.equal(state.writes.length,1);
+  await state.orders.POST(req({...body,saveAsFav:true,customer:' Dez '}));
+  assert.equal(state.writes.at(-1).subcategory,'recipe:7');
+});
