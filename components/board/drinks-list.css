@@ -1,0 +1,134 @@
+.bar-list {
+  --paper: #421821;
+  --gold: #d8b897;
+  --cream: #fff1d9;
+  --rule: #d8b8974d;
+  --ink-paper: var(--paper);
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  color: var(--cream);
+  background: var(--paper);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  font:
+    15px/1.45 DaizuLibraryManrope,
+    sans-serif;
+  color-scheme: dark;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.maker-list {
+  --paper: #1a2a3f;
+  --gold: #daba8c;
+  --cream: #f5ede0;
+}
+.bar-list * {
+  box-sizing: border-box;
+}
+.bar-list button,
+.bar-list select,
+.bar-list input {
+  background: none;
+  color: var(--gold);
+  border: none;
+  font: inherit;
+  padding: 0;
+  min-height: 44px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bar-list button:active {
+  opacity: 0.66;
+}
+.bar-list button:disabled {
+  opacity: 0.5;
+}
+.bar-list :is(button, select, input):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+.bar-list .list-inner {
+  max-width: 564px;
+  height: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 10px clamp(16px, 5.6vw, 26px) 0;
+}
+.bar-list .list-top,
+.bar-list .list-title,
+.bar-list .applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--gold);
+}
+.bar-list .list-top button {
+  font:
+    500 11px DaizuLibraryGeist,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.bar-list .list-top > svg {
+  margin-right: -3px;
+}
+.bar-list h1 {
+  font:
+    350 clamp(30px, 9vw, 44px)/1.05 DaizuLibraryFraunces,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 0;
+  color: var(--cream);
+  outline: none;
+}
+.bar-list .list-title {
+  margin: 11px 0 17px;
+  flex-wrap: wrap;
+}
+.bar-list .drink-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-top: 1px solid var(--rule);
+  padding-bottom: 24px;
+}
+.bar-list .drink-line {
+  color: var(--gold);
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 54px minmax(0, 1fr) 10px;
+  gap: 15px;
+  border-bottom: 1px solid var(--rule);
+  padding: 19px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.bar-list .drink-line strong {
+  display: block;
+  color: var(--cream);
+  font:
+    380 22px/1.15 DaizuLibraryFraunces,
+    serif;
+  letter-spacing: -0.024em;
+}
+.bar-list .drink-line small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.bar-list .drink-line > span > span {
+  display: block;
+  color: var(--cream);
+  font-size: 14px;
+  margin-top: 7px;
+}
+.bar-list .drink-line .daizu-art svg {
+  width: 100%;
+  height: 100%;
+}

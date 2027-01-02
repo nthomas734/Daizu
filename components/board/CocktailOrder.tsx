@@ -8,9 +8,11 @@ import { availablePairs, reviewPour, tonight, whiskeyDrink } from './ordering';
 import { cardFor, catalog, identity, normalize, join, type Card, type Drink } from './drink-card';
 import '../library/fonts.css';
 import './order.css';
+import { FlightGlass } from './FlightGlass';
 
 type Props = {
   initial: Drink;
+  flightBack?: 'index' | 'cocktails' | 'secret menu' | 'back';
   back: () => void;
   sent: (id: number) => void;
   guest?: boolean;
@@ -159,18 +161,20 @@ export function CocktailOrder(props: Props) {
   const nameKey = guest ? 'daizu-visitor-name' : 'daizu-name';
   const needsCatalog = !guest && (!service || page === 'gallery' || !!edition);
   const menu = edition ?? service;
+  const flight = !guest && 'kind' in drink && (props.flightBack || ((!props.featured || drink !== initial) && drink.flight));
+  const tone = flight && page !== 'gallery' ? '#421821' : '#1A2A3F';
 
   useLayoutEffect(() => {
     const meta = document.querySelector('meta[name=theme-color]');
     const old = meta?.getAttribute('content');
-    meta?.setAttribute('content', '#421821');
+    meta?.setAttribute('content', tone);
     try {
       setName((guest ? sessionStorage : localStorage).getItem(nameKey) || '');
     } catch {}
     return () => {
       if (old) meta?.setAttribute('content', old);
     };
-  }, [nameKey, guest]);
+  }, [nameKey, guest, tone]);
 
   // Guests only receive the board's public projection. Load the full
   // household catalog when needed, then keep its offers fresh.
@@ -233,7 +237,8 @@ export function CocktailOrder(props: Props) {
 
   return (
     <main
-      className="order-screen"
+      className={'order-screen' + (flight && page === 'order' ? ' flight-order' : '')}
+      style={{ '--wine': tone, zIndex: 45 } as React.CSSProperties}
       aria-label="Daizu order"
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return;
@@ -244,11 +249,11 @@ export function CocktailOrder(props: Props) {
         }
         const details = document.querySelector<HTMLDetailsElement>('#ingredients[open]');
         if (details) details.open = false;
-        else if (!guest) openGallery();
+        else if (!guest && !props.flightBack) openGallery();
         else back();
       }}
     >
-      <style>{`html{overflow:hidden;overscroll-behavior:none;background:#421821!important;min-height:calc(100% + env(safe-area-inset-top,0px))}
+      <style>{`html{overflow:hidden;overscroll-behavior:none;background:${tone}!important;min-height:calc(100% + env(safe-area-inset-top,0px))}
     body{position:fixed;inset:0;min-height:0!important;overscroll-behavior:none;background:none!important}`}</style>
       {menu ? (
         <OrderForm
@@ -359,6 +364,7 @@ export function CocktailOrder(props: Props) {
 }
 
 function OrderForm({
+  flightBack,
   drink,
   guest = false,
   menu,
@@ -429,6 +435,13 @@ function OrderForm({
   const canSave = !guest && !reference && !preview && !blocked && name.trim().toLowerCase() === 'dez';
   const [offered] = useState(choices);
   const c = cardFor(drink, menu.houses, spirit, whiskey ? [...choices, ...offered] : undefined, guest);
+  const illustrated = !guest && book && (flightBack || (!featured && book.flight));
+  if (illustrated && book.flight) {
+    // The index abbreviates long names. Keep the full order-card credit here.
+    c.by = book.flight.by;
+    c.note = book.flight.note;
+    c.story = book.flight.story;
+  }
   const other = menu.recipes.filter((d) => d.side === 'bar' && d.id !== book?.id);
   const customer = name.trim() || (guest ? '' : 'Dez');
   useEffect(() => {
@@ -525,13 +538,13 @@ function OrderForm({
     <>
       <form className="view" id="order" autoComplete="off" hidden={page !== 'order'} onSubmit={send}>
         <div className="bar">
-          {!guest && (
+          {!guest && !flightBack && (
             <button type="button" className="mono" disabled={busy} onClick={openGallery}>
               ← collection
             </button>
           )}
           <button type="button" className="mono" disabled={busy} onClick={back}>
-            {guest ? '← back' : 'menu →'}
+            {flightBack ? '← ' + flightBack : guest ? '← back' : 'menu →'}
           </button>
         </div>
         <div className="scroll page" id="content">
@@ -542,7 +555,7 @@ function OrderForm({
               </h1>
               {c.by && <p className="credit">{c.by}</p>}
             </div>
-            <Drawing drink={drink} />
+            {illustrated ? <FlightGlass drink={book} /> : <Drawing drink={drink} />}
           </div>
           {c.note && <p className="taste">{c.note}</p>}
           {surprise && other.length > 0 && (

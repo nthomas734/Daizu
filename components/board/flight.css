@@ -1,0 +1,650 @@
+.flight-view {
+  --bg: #421821;
+  --cream: #fff0d5;
+  --gold: #e2bd92;
+  --line: #d6aa784d;
+  --mono: DaizuLibraryGeist, monospace;
+  --serif: DaizuLibraryFraunces, Georgia, serif;
+  --sans: DaizuLibraryManrope, system-ui, sans-serif;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --safe: max(9px, env(safe-area-inset-top));
+  --space: max(10px, env(safe-area-inset-bottom));
+  color-scheme: dark;
+}
+.flight-view * {
+  box-sizing: border-box;
+}
+.flight-view h1,
+.flight-view h2,
+.flight-view p {
+  margin: 0;
+  font-weight: inherit;
+}
+.flight-view button {
+  appearance: none;
+  border: none;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  min-height: 44px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    opacity 130ms ease-out,
+    scale 135ms var(--ease);
+}
+.flight-view button:disabled {
+  opacity: 0.29;
+  cursor: default;
+}
+.flight-view button:not(:disabled):active {
+  scale: 0.975;
+}
+.flight-view button:focus-visible,
+.flight-view .runner:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+.flight-view svg {
+  display: block;
+  flex: none;
+}
+.flight-view .flight-menu,
+.flight-view .directory {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: var(--safe) 0 var(--space);
+  align-items: center;
+  container: menu / size;
+  --pad: clamp(18px, 5.55vw, 64px);
+}
+.flight-view .left,
+.flight-view .steps button:last-child svg {
+  transform: rotate(180deg);
+}
+.flight-view .tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  position: relative;
+  flex: none;
+  padding: 0 var(--pad);
+  height: clamp(46px, 7cqh, 74px);
+  color: var(--gold);
+}
+.flight-view .tools button,
+.flight-view .read {
+  font: 500 clamp(10px, 2.88cqw, 13px)/1.15 var(--mono);
+  letter-spacing: 0.115em;
+  text-transform: uppercase;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.flight-view .tools .mark {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+}
+.flight-view .mark svg {
+  width: clamp(32px, 4.75cqh, 46px);
+  height: auto;
+}
+.flight-view .heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex: none;
+  height: clamp(50px, 10.2cqh, 110px);
+  width: calc(100% - var(--pad) * 2);
+}
+.flight-view .heading h1 {
+  font: 330 clamp(32px, min(10.25cqw, 5.4cqh), 55px)/1 var(--serif);
+  letter-spacing: -0.046em;
+  padding-bottom: 0.12em;
+}
+.flight-view .heading:before,
+.flight-view .heading:after {
+  content: '';
+  background: var(--line);
+  height: 1px;
+  flex: 1;
+}
+.flight-view .runner,
+.flight-view .index-list {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.flight-view .runner::-webkit-scrollbar,
+.flight-view .index-list::-webkit-scrollbar {
+  display: none;
+}
+.flight-view .sheet {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  padding-inline: var(--pad);
+  overflow: hidden;
+}
+.flight-view .drink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  min-width: 0;
+  gap: 3cqw;
+  width: 100%;
+  position: relative;
+}
+.flight-view .art,
+.flight-view .copy,
+.flight-view .note,
+.flight-view .place,
+.flight-view .drawing,
+.flight-view strong {
+  display: block;
+}
+.flight-view .art {
+  position: relative;
+  flex: none;
+  width: 42%;
+  pointer-events: none;
+  transform-origin: 50% 78%;
+  color: var(--gold);
+}
+.flight-view .drawing {
+  width: 100%;
+  transform-origin: 50% 83%;
+  display: block;
+}
+.flight-view .art svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.flight-view .copy {
+  flex: 1;
+  min-width: 0;
+  pointer-events: none;
+}
+.flight-view strong {
+  font: 365 clamp(22px, min(6.8cqw, 4cqh), 36px)/1.07 var(--serif);
+  letter-spacing: -0.036em;
+  text-wrap: balance;
+}
+.flight-view .place {
+  margin-top: 6px;
+  color: var(--gold);
+  font-size: clamp(12px, 3.25cqw, 15px);
+  line-height: 1.35;
+  font-weight: 480;
+}
+.flight-view .note {
+  font-size: clamp(13.5px, min(3.7cqw, 2.15cqh), 17px);
+  line-height: 1.48;
+  margin-top: clamp(8px, 1.7cqh, 18px);
+  text-wrap: pretty;
+}
+.flight-view .read {
+  color: var(--gold);
+  margin-top: clamp(7px, 1.7cqh, 18px);
+  font-size: clamp(10px, 2.85cqw, 12px);
+}
+.flight-view .read svg {
+  width: 20px;
+}
+.flight-view .flight .drink:nth-child(2) {
+  flex-direction: row-reverse;
+}
+.flight-view .flight .drink + .drink:before {
+  position: absolute;
+  content: '';
+  height: 1px;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--line);
+}
+.flight-view .flight .drink:first-child .art {
+  margin-left: -2.4cqw;
+}
+.flight-view .flight .drink:nth-child(2) .art {
+  margin-right: -2.4cqw;
+}
+.flight-view .steps {
+  height: clamp(50px, 9.45cqh, 94px);
+  color: var(--gold);
+  gap: 12px;
+  flex: none;
+}
+.flight-view .steps button {
+  width: clamp(44px, 11.9cqw, 57px);
+  font: 440 13px var(--mono);
+  letter-spacing: 0.06em;
+  min-height: 47px;
+}
+.flight-view .garnish,
+.flight-view .icebit,
+.flight-view .bubbles {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.flight-view .directory .index-list {
+  padding: 0 var(--pad);
+  scroll-snap-type: none;
+  display: grid;
+  grid-template-rows: repeat(var(--entries), minmax(70px, 1fr));
+  padding-bottom: 1.6cqh;
+}
+.flight-view .pick {
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 16% 1fr 22px;
+  gap: 10px;
+  text-align: left;
+}
+.flight-view .pick:last-child {
+  border: none;
+}
+.flight-view .pick > svg {
+  color: var(--gold);
+}
+.flight-view .pick > svg:first-child {
+  width: min(56px, 100%);
+  height: auto;
+}
+.flight-view .pick strong {
+  font-size: clamp(19px, 5.15cqw, 27px);
+}
+.flight-view .pick .place {
+  margin-top: 3px;
+}
+@media (min-width: 750px) and (min-height: 530px) {
+  .flight-view .flight-menu,
+  .flight-view .directory {
+    --pad: 6.25vw;
+  }
+  .flight-view .heading {
+    gap: 42px;
+    margin-top: 1.8cqh;
+  }
+  .flight-view .heading h1 {
+    font-size: 6.4cqh;
+  }
+  .flight-view .tools button,
+  .flight-view .read {
+    font-size: clamp(13px, 1.43cqh, 16px);
+  }
+  .flight-view .sheet {
+    padding-inline: var(--pad);
+  }
+  .flight-view .flight .sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+  }
+  .flight-view .flight .drink:nth-child(n) {
+    flex-direction: column;
+    justify-content: center;
+    gap: min(3.2cqh, 32px);
+    text-align: center;
+  }
+  .flight-view .flight .drink:nth-child(n) .art {
+    margin: 0;
+    width: min(26cqw, 32cqh);
+  }
+  .flight-view .flight .drink + .drink:before {
+    height: auto;
+    bottom: 9%;
+    top: 9%;
+    left: 0;
+    right: auto;
+    width: 1px;
+  }
+  .flight-view .flight .copy {
+    flex: none;
+    width: 92%;
+    min-height: 24cqh;
+  }
+  .flight-view .flight strong {
+    font-size: min(3.1cqw, 4.55cqh);
+  }
+  .flight-view .flight .place {
+    font-size: clamp(15px, 1.92cqh, 21px);
+    margin-top: 0.74cqh;
+  }
+  .flight-view .flight .note {
+    margin: 2cqh auto 0;
+    max-width: 29cqw;
+    text-wrap: balance;
+    font-size: clamp(16px, 2cqh, 22px);
+  }
+  .flight-view .flight .read {
+    justify-content: center;
+    margin-top: 2.2cqh;
+  }
+  .flight-view .index-list {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 6cqw;
+    padding-block: 6cqh !important;
+    grid-template-rows: repeat(var(--pairs), minmax(90px, 1fr)) !important;
+  }
+  .flight-view .pick {
+    gap: 27px;
+  }
+  .flight-view .pick > svg:first-child {
+    width: min(92px, 100%);
+  }
+  .flight-view .pick:nth-last-child(2):nth-child(odd) {
+    border: 0;
+  }
+  .flight-view .pick .place {
+    font-size: 17px;
+  }
+  .flight-view .pick strong {
+    font-size: min(2.45cqw, 36px);
+  }
+}
+@media (max-height: 715px) and (max-width: 749px) {
+  .flight-view .steps {
+    height: 48px;
+  }
+  .flight-view .heading {
+    height: 48px;
+  }
+  .flight-view .flight .read {
+    margin-top: 6px;
+  }
+}
+@media (max-height: 600px) {
+  .flight-view .heading {
+    display: none;
+  }
+  .flight-view .note {
+    line-height: 1.35;
+    margin-top: 6px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .flight-view .drink .drawing,
+  .flight-view .read svg {
+    transition: transform 215ms var(--ease);
+  }
+  .flight-view .drink:hover .drawing {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+  .flight-view .drink:hover .read svg {
+    transform: translateX(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-view * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .flight-view .drink:hover .drawing,
+  .flight-view .drink:hover .read svg {
+    transform: none;
+  }
+}
+
+.flight-view .drink .liquid {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+@media (max-height: 660px) {
+  .flight-view .directory .index-list {
+    grid-template-rows: repeat(var(--entries), minmax(56px, 1fr));
+  }
+}
+
+/* Keep a stable track for touch, mouse and wheel input. */
+.flight-view .flight-menu .runner {
+  scroll-snap-type: none;
+  overflow-anchor: none;
+  overscroll-behavior: none;
+}
+.flight-view .flight-menu .sheet {
+  overflow: visible;
+  scroll-snap-align: none;
+}
+.flight-view .flight-menu .drink:active,
+.flight-view .flight-menu .drink:hover .drawing,
+.flight-view .steps .rail button:active {
+  scale: 1;
+  transform: none;
+}
+.flight-view .flight-menu .art {
+  transform-origin: center center;
+}
+.flight-view .flight-menu .drink .drawing {
+  transition: none;
+  animation: none;
+}
+.flight-view .flight .sheet + .sheet:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  height: 1px;
+  left: var(--pad);
+  right: var(--pad);
+  background: var(--line);
+}
+.flight-view .flight-menu .runner {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent);
+}
+.flight-view .flight-menu .steps {
+  width: min(100%, 790px);
+  padding: 0 3cqw;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: center;
+  height: clamp(54px, 9.4cqh, 96px);
+}
+.flight-view .flight-menu .steps > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  flex: none;
+}
+.flight-view .steps .rail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  max-width: 530px;
+  touch-action: none;
+}
+.flight-view .flight-menu .steps .rail button {
+  height: 52px;
+  min-width: 0;
+  width: auto;
+  flex: 1;
+  opacity: 1;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  position: relative;
+  transition: none;
+}
+.flight-view .flight-menu .steps .rail span {
+  display: block;
+  width: clamp(28px, 8cqw, 41px);
+  grid-area: 1/1;
+  pointer-events: none;
+}
+.flight-view .flight-menu .steps .rail svg {
+  height: auto;
+  width: 100%;
+  transform: none;
+  display: block;
+}
+.flight-view .flight-menu .rail .lit {
+  opacity: 0;
+}
+
+@media (max-width: 585px) {
+  .flight-view .flight-menu .steps {
+    padding-inline: 3.8cqw;
+  }
+  .flight-view .flight-menu .steps > button {
+    display: none;
+  }
+  .flight-view .flight-menu .steps .rail {
+    width: 100%;
+  }
+}
+@media (max-height: 615px) {
+  .flight-view .flight-menu .steps {
+    height: 46px;
+  }
+  .flight-view .flight-menu .steps .rail button {
+    height: 44px;
+  }
+}
+@media (min-width: 750px) and (min-height: 530px) {
+  .flight-view .flight .sheet + .sheet:before {
+    display: none;
+  }
+  .flight-view .flight .drink:nth-child(n) .art {
+    width: min(25cqw, 29.5cqh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-view .flight-menu .steps .rail button,
+  .flight-view .flight-menu .drink .art {
+    transform: none !important;
+  }
+}
+
+/* Line up the captions of neighboring glasses even when a tasting note wraps. */
+@media (min-width: 750px) and (min-height: 530px) {
+  .flight-view .flight .note {
+    min-height: 2.96em;
+  }
+}
+
+.flight-view {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--cream);
+  font: 425 16px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+.flight-view .directory {
+  background: var(--bg);
+}
+.flight-view .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.flight-view .steps .rail {
+  overflow: clip;
+  display: block;
+  padding-block: 4px;
+  min-width: 0;
+}
+.flight-view .track {
+  display: flex;
+  align-items: center;
+}
+.flight-view .refresh {
+  color: var(--gold);
+}
+.flight-view .empty {
+  text-align: center;
+  padding: 2em;
+}
+.flight-view strong,
+.flight-view .note,
+.flight-view .place {
+  overflow-wrap: anywhere;
+}
+.flight-view .pick {
+  grid-template-columns: 16% minmax(0, 1fr) 22px;
+}
+.flight-view .drink.compact strong {
+  font-size: clamp(19px, 5.6cqw, 26px);
+}
+.flight-view .drink.compact .note {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.36;
+}
+.flight-view .drink.compact .read {
+  margin-top: 6px;
+}
+.flight-view .drink.compact .place {
+  margin-top: 3px;
+}
+@media (max-width: 749px), (max-height: 529px) {
+  .flight-view .sheet:last-child:not(:first-child):has(.drink:only-child) {
+    height: 50%;
+    grid-template-rows: 1fr;
+  }
+  .flight-view .sheet:only-child:has(.drink:only-child) {
+    grid-template-rows: 1fr;
+  }
+  .flight-view .drink.tight .art {
+    width: 33%;
+  }
+}
+@media (min-width: 750px) and (min-height: 530px) {
+  .flight-view .flight .drink:only-child {
+    grid-column: 1/-1;
+  }
+  .flight-view .flight .drink.compact strong {
+    font-size: min(2.65cqw, 3.7cqh);
+  }
+  .flight-view .flight .drink.compact .note {
+    font-size: clamp(15px, 1.9cqh, 21px);
+  }
+  .flight-view .flight .drink.tight .art {
+    width: min(20cqw, 22cqh);
+  }
+}
+@media (max-height: 510px) {
+  .flight-view .flight .sheet {
+    height: 200%;
+  }
+  .flight-view .flight .sheet:last-child:has(.drink:only-child) {
+    height: 100%;
+  }
+  .flight-view .flight .drink:nth-child(n) .art {
+    width: min(32cqw, 48cqh);
+  }
+}
+
+.flight-view .flight-menu[inert] {
+  visibility: hidden;
+}

@@ -143,6 +143,7 @@ export type OrderCard = {
 };
 export type BookDrink = {
  order_card?: OrderCard;
+ flight?: { label:string; by:string; short:string; menu:string; note:string; story?:string|null; rank:number };
  selection?:string; icon?:string; glassLabel?:string|null; equipment?:(string|{item:string;amount?:string})[]; versionNote?:string;
  in_rotation?:boolean; featured?:number|null;
  id:number; name:string; board_name:string; kind:'recipe'; side:'bar'|'cafe'; glass:string;

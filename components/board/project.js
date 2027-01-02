@@ -177,11 +177,10 @@ export function makeBoard(host) {
       const put = (label, mark, v, act = 'mby') =>
         rows.push({ text: ' ' + mark + ' ' + label, act, v, aria: label.toLowerCase() });
       if (cocktails) {
+        rows.push({ text: center('BROWSE ALL', W), act: 'mby', v: 'list', aria: 'browse all' });
         put('BY SPIRIT', '⚿', 'spirit');
         put('BY TASTE', '◒', 'taste');
       }
-      if (available('beer').length) put('BEER', '♧', 'beer');
-      if (available('wine').length) put('WINE', '♢', 'wine');
       if (cocktails) put('SURPRISE ME', '⚄', '', 'msurprise');
       if (!rows.length) rows.push({ text: center('NONE RIGHT NOW', W) });
       return { head: 'SECRET MENU', kind: 'ask', rows };
@@ -287,7 +286,7 @@ export function makeBoard(host) {
     }
     function dress(board) {
       if (!board) return;
-      const priv = !visitor && mo?.side === 'bar';
+      const priv = !visitor && !mo?.directWine && mo?.side === 'bar';
       board.classList.add('instrument', priv ? 'private' : 'house');
       if (priv && !useTall()) board.classList.add('mainType');
       board.insertAdjacentHTML(
@@ -305,9 +304,10 @@ export function makeBoard(host) {
     const m = mode,
       jp = lang === 'jp' && !mo;
     const old = host.querySelector('.board');
-    const palette = 'pal-' + mode + (mo && !visitor ? '2' : '');
+    const secret = !!mo && !mo.directWine && !visitor;
+    const palette = 'pal-' + mode + (secret ? '2' : '');
     const back = !!priorPalette?.endsWith('2');
-    const release = old && !visitor && priorPalette.replace(/2$/, '') === 'pal-' + mode && !!mo !== back;
+    const release = old && !visitor && priorPalette.replace(/2$/, '') === 'pal-' + mode && secret !== back;
     // A stock refresh may replace rows mid-wave. Keep the clock running.
     // Guest browsing and the three-pet release use their own motion.
     if (visitor || mo || release || calm()) opening = undefined;
@@ -337,7 +337,7 @@ export function makeBoard(host) {
       const rows = Array(spaces).fill(null);
       const first = Math.max(0, Math.floor((spaces - v.rows.length) / 2));
       if (m === 'bar' && !mo.by) {
-        const layout = [[], [3], [2, 5], [1, 3, 6], [1, 2, 4, 6], [0, 1, 3, 4, 6]][v.rows.length];
+        const layout = [[], [3], [2, 5], [1, 3, 6], [1, 4, 5, 6], [0, 1, 3, 4, 6]][v.rows.length];
         v.rows.forEach((row, i) => (rows[layout[i]] = row));
       } else v.rows.forEach((row, i) => (rows[first + i] = row));
       boardHtml =

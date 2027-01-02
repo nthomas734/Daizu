@@ -1,0 +1,260 @@
+.order-screen.flight-order #order .hero {
+  display: flex;
+  flex-direction: column-reverse;
+  text-align: center;
+  gap: 7px;
+  margin: 0 0 11px;
+}
+.order-screen.flight-order #order .bar {
+  padding-top: 0;
+}
+.order-screen.flight-order .hero h1 {
+  font-size: clamp(32px, 9.7cqi, 44px);
+}
+.order-screen.flight-order .hero h1.long {
+  font-size: clamp(29px, 8cqi, 37px);
+}
+.order-screen.flight-order .hero .credit {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.order-screen.flight-order .hero .riverglass {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  width: 100%;
+  min-height: 0;
+  overflow: visible;
+  transform: none;
+}
+.order-screen.flight-order .riverglass svg {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.order-screen.flight-order .riverglass .quay {
+  position: absolute;
+  width: 100%;
+  bottom: 10%;
+  left: 0;
+  color: #d3a26f;
+  opacity: 0.64;
+  z-index: -1;
+}
+.order-screen.flight-order .riverglass .skiff {
+  position: absolute;
+  width: 22px;
+  left: 6%;
+  top: 35%;
+  opacity: 0;
+  color: #ecbd82;
+}
+.order-screen.flight-order .riverglass .cut {
+  width: min(45vw, 19vh);
+  transform-origin: 50% 92%;
+}
+.order-screen.flight-order .riverglass .glass {
+  transform-origin: 32px 54px;
+}
+.order-screen.flight-order .riverglass .icebit {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.order-screen.flight-order #content .taste {
+  text-align: center;
+  font-size: 15px;
+  text-wrap: balance;
+}
+.order-screen.flight-order #order .taste + .story,
+.order-screen.flight-order #order details {
+  margin-top: 19px;
+}
+.order-screen.flight-order #order .foot {
+  padding-block: 8px 3px;
+}
+.order-screen.flight-order #order .foot p {
+  margin-bottom: 7px;
+}
+.order-screen.flight-order #order .story p {
+  font-size: 18px;
+}
+.order-screen.flight-order #order .scroll {
+  scrollbar-width: none;
+}
+.order-screen.flight-order #order .scroll::-webkit-scrollbar {
+  display: none;
+}
+@media (max-height: 700px) {
+  .order-screen.flight-order .riverglass .cut {
+    width: 23vh;
+  }
+  .order-screen.flight-order .riverglass .quay {
+    width: 92%;
+    left: 4%;
+  }
+}
+@media (min-width: 820px) and (min-height: 540px) {
+  .order-screen.flight-order #order:not([hidden]) {
+    display: grid;
+    grid-template-rows: 62px 1fr auto;
+    grid-template-columns: 1fr 1fr;
+    max-width: 1216px;
+    width: 91%;
+    max-height: 900px;
+    position: relative;
+  }
+  .order-screen.flight-order #order .bar {
+    grid-column: 1/-1;
+    align-self: start;
+  }
+  .order-screen.flight-order #order .bar button {
+    font-size: 14px;
+  }
+  .order-screen.flight-order #order #content {
+    grid-row: 2;
+    grid-column: 2;
+    padding: 4vh 3vw 30px;
+  }
+  .order-screen.flight-order #order #content .hero {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 0;
+    width: 48%;
+    gap: 21px;
+  }
+  .order-screen.flight-order .riverglass .cut {
+    width: min(22vw, 34vh);
+  }
+  .order-screen.flight-order .hero h1 {
+    font-size: min(5vw, 63px);
+  }
+  .order-screen.flight-order .hero h1.long {
+    font-size: min(4vw, 49px);
+  }
+  .order-screen.flight-order .hero .credit {
+    font-size: 19px;
+    margin-top: 10px;
+  }
+  .order-screen.flight-order #order .foot {
+    grid-row: 3;
+    grid-column: 2;
+    padding: 1.8vh 3vw 3.5vh;
+  }
+  .order-screen.flight-order #order #content .taste {
+    text-align: left;
+    font-size: 21px;
+    text-wrap: pretty;
+  }
+  .order-screen.flight-order #order #content .story,
+  .order-screen.flight-order #order details {
+    margin-top: 34px;
+  }
+  .order-screen.flight-order #order #content .story p {
+    font-size: 25px;
+    line-height: 1.38;
+  }
+  .order-screen.flight-order #order summary,
+  .order-screen.flight-order #order .mono {
+    font-size: 14px;
+  }
+  .order-screen.flight-order #order summary {
+    min-height: 60px;
+  }
+  .order-screen.flight-order #order .recipe,
+  .order-screen.flight-order #order .recipe ul {
+    font-size: 18px;
+  }
+  .order-screen.flight-order #order .primary {
+    min-height: 60px;
+  }
+}
+
+@media (min-height: 746px) and (max-width: 749px) {
+  .order-screen.flight-order #order:has(.story) .riverglass .cut {
+    width: min(42vw, 15.7vh);
+  }
+  .order-screen.flight-order #order:has(.story) .riverglass .quay {
+    width: 92%;
+    left: 4%;
+  }
+  .order-screen.flight-order #order:has(.story) #fields {
+    padding-top: 14px;
+  }
+  .order-screen.flight-order #order:has(.story) .story p {
+    font-size: 17.5px;
+    line-height: 1.28;
+  }
+  .order-screen.flight-order #order:has(.story) .story .mono {
+    margin-bottom: 6px;
+  }
+  .order-screen.flight-order #order:has(.story) .story,
+  .order-screen.flight-order #order:has(.story) details {
+    margin-top: 14px;
+  }
+  .order-screen.flight-order #order:has(.story) summary {
+    min-height: 45px;
+  }
+  .order-screen.flight-order #order:has(.story) .pair {
+    margin: 0;
+  }
+  .order-screen.flight-order #order #content {
+    padding-bottom: 6px;
+  }
+  .order-screen.flight-order #order .hero {
+    gap: 3px;
+    margin-bottom: 9px;
+  }
+}
+.order-screen.flight-order #order .riverglass .liquid {
+  transform-box: view-box;
+}
+.order-screen.flight-order #order .riverglass:focus-visible {
+  outline-offset: -2px;
+}
+
+.order-screen.flight-order #order details:not([open]) + #names {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1em;
+  overflow: hidden;
+}
+.order-screen.flight-order #order #names span {
+  position: relative;
+  max-width: 100%;
+  text-wrap: pretty;
+}
+.order-screen.flight-order #order #names span:after {
+  content: none;
+}
+.order-screen.flight-order #order #names span + span:before {
+  content: '·';
+  position: absolute;
+  right: 100%;
+  width: 1em;
+  text-align: center;
+  color: var(--brass);
+}
+.order-screen.flight-order #order .hero h1,
+.order-screen.flight-order #order .story p {
+  text-wrap: pretty;
+}
+@media (min-width: 820px) and (min-height: 540px) {
+  .order-screen.flight-order #order #names {
+    font-size: 18px;
+  }
+}
+.order-screen.flight-order #order .riverglass .cut {
+  pointer-events: none;
+}
+.order-screen.flight-order #order .riverglass:active {
+  transform: none;
+  scale: 1;
+}
+
+.order-screen.flight-order {
+  padding-top: max(9px, env(safe-area-inset-top));
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}

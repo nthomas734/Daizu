@@ -29,13 +29,13 @@ export default function CustomizePage({
   const fromBar = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('from') === 'bar'
     : false;
-  const backUrl = fromBar ? '/?mode=bar' : '/';
+  const backUrl = fromBar ? '/?mode=bar' : '/?mode=cafe';
   const drinkName = decodeURIComponent(drinkParam).toUpperCase();
 
   const cocktail = COCKTAILS.find((c) => c.name === drinkName);
   if (cocktail) return <CocktailOrder key={drinkName} initial={cocktail}
-    back={() => router.push(backUrl)}
-    sent={(id) => router.push('/confirm/'+id+(fromBar?'?from=bar':''))} />;
+    back={() => router.replace(new URLSearchParams(location.search).get('kiosk') === '1' ? '/bar' : '/?mode=bar')}
+    sent={(id) => router.replace('/confirm/'+id+(new URLSearchParams(location.search).get('kiosk')==='1'?'?from=bar&kiosk=1':'?from=bar'))} />;
   return <CoffeeOrder drinkName={drinkName} backUrl={backUrl} fromBar={fromBar} />;
 }
 
