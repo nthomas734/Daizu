@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { flightCopy, sortFlight } from '@/components/board/flight-copy';
 import { readService } from '@/lib/service-server';
 import { supabaseAdmin } from '@/lib/supabase';
 const fail = (status = 400) => NextResponse.json({ error: 'Could not update the menu.' }, { status });
 export async function GET(req: NextRequest) {
   try {
     const menu=await readService(false, req.nextUrl.searchParams.has('inventory'));
+    // Attach presentation copy only after stock and selection checks. Never
+    // include the private catalog in the public guest endpoint or order data.
+    for (const rows of [menu.recipes, menu.catalog]) {
+      if (!rows) continue;
+      sortFlight(rows.filter(d => d.side === 'bar')).forEach((drink, rank) => {
+        drink.flight = { ...flightCopy(drink), rank };
+      });
+    }
     return NextResponse.json(req.nextUrl.searchParams.has('pairs')?{pairs:menu.pairs}:menu, {
       headers: { 'Cache-Control': 'private, no-store' },
     });

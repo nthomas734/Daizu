@@ -7,6 +7,9 @@ import { Logo } from '../Logo';
 import { Art } from '@/components/GlassIcon';
 import { AheadStrip } from '@/components/AheadStrip';
 import { Board, GuestLinks, Bean, first, type Step, type Choice } from './Board';
+import './drinks-list.css';
+import { Flight } from './Flight';
+import { match } from './project';
 import { CocktailOrder } from './CocktailOrder';
 import { SpecialCard } from './SpecialCard';
 import { rememberStep, readStep } from './return';
@@ -96,7 +99,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [refresh, reload] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const q = new URLSearchParams(location.search);
     if (guest) {
       const id = q.get('ticket');
@@ -105,9 +108,13 @@ export function Menu({ guest = false }: { guest?: boolean }) {
     }
     const bar = location.pathname === '/bar';
     setKiosk(bar);
-    if (q.get('mode') === 'bar' || bar) setMode('bar');
+    let saved = '';
+    try { saved = sessionStorage.getItem('daizu-side') || ''; } catch {}
+    const side = bar || (q.get('mode') || saved) === 'bar' ? 'bar' : 'cafe';
+    setMode(side);
+    if (!bar) { try { sessionStorage.setItem('daizu-side', side); } catch {} }
     const previous = readStep(q.get('resume'));
-    if (previous) {
+    if (previous && previous.side === side) {
       setStep(previous);
       setMode(previous.side);
       setLang('en');
@@ -124,7 +131,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
     let stop = false,
       working = false;
     async function check() {
-      if (working || document.hidden) return;
+      if (working || document.hidden || stop) return;
       working = true;
       try {
         const r = await fetch(guest ? '/api/guest' : '/api/service', { cache: 'no-store' });
@@ -140,14 +147,21 @@ export function Menu({ guest = false }: { guest?: boolean }) {
           setMenu(data);
         }
       } catch {
-        if (!stop) setFailed(true);
-        if (!guest)
-          fetch('/api/out-of-stock')
-            .then((r) => r.json())
-            .then((d) => {
-              if (!stop && d.outOfStock) setMenu((prev) => ({ ...prev, off: d.outOfStock.drinks }));
-            })
-            .catch(() => {});
+        if (stop || document.hidden) return;
+        setFailed(true);
+        if (guest) return;
+        // WebKit cancels requests before pagehide on a hard navigation.
+        // Only request fallback stock if this board draws another frame.
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        if (stop || document.hidden) return;
+        try {
+          const fallback = await fetch('/api/out-of-stock', { cache: 'no-store' });
+          if (!fallback.ok) return;
+          const { outOfStock } = await fallback.json();
+          if (!stop && outOfStock) setMenu((prev) => ({ ...prev, off: outOfStock.drinks }));
+        } catch {
+          // Keep the last menu and allow a manual retry.
+        }
       } finally {
         working = false;
       }
@@ -161,7 +175,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
       document.removeEventListener('visibilitychange', check);
     };
   }, [guest, refresh]);
-  const privateMenu = !!step && !guest;
+  const privateMenu = !!step && !step.directWine && !guest;
   const palette = mode === 'bar' ? COLORS.bar : COLORS.cafe;
   const bg = privateMenu ? (mode === 'bar' ? '#421821' : '#10241D') : palette.bg;
   useEffect(() => {
@@ -178,7 +192,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
       const item = COCKTAILS.find((x) => x.name === name);
       if (item) pick({ item });
     } else if (tablet && selected !== name) setSelected(name);
-    else router.push('/customize/' + encodeURIComponent(name) + (mode === 'bar' ? '?from=bar' : ''));
+    else router.push('/customize/' + encodeURIComponent(name) + (mode === 'bar' ? kiosk ? '?from=bar&kiosk=1' : '?from=bar' : ''));
   }
   if (guest && ticket)
     return (
@@ -200,11 +214,30 @@ export function Menu({ guest = false }: { guest?: boolean }) {
         <p>{failed ? 'Can’t reach the bar.' : loaded ? 'The bar is closed.' : 'daizu'}</p>
       </div>
     );
+  // Keep the menu mounted underneath the order. Both scrolling surfaces
+  // retain their position, including when a replacement offer arrives.
+  let flight = null;
+  if (privateMenu && step?.side === 'bar' && (step.by === 'list' || step.sel.length)) {
+    const drinks = menu.recipes.filter(d => d.side === 'bar' &&
+      step.sel.every(([axis, value]) => match(d, axis, value)));
+    const guided = step.by !== 'list';
+    // Preserve the board's second question for broad matches.
+    if (!guided || step.sel.length > 1 || drinks.length <= 8 || step.all || choice?.from) {
+      const back = () => navigate(!guided ? first('bar') : step.all ?
+        { ...step, all: false } : { ...step, sel: step.sel.slice(0, -1), page: 0 });
+      flight = <>
+        <PhoneViewport bg={bg} />
+        <Flight drinks={drinks.sort((a,b) => (a.flight?.rank ?? Infinity) - (b.flight?.rank ?? Infinity))}
+          guided={guided} back={back} covered={!!choice} failed={failed} retry={()=>reload(x=>x+1)}
+          serve={(item, from) => pick({ item, from })} />
+      </>;
+    }
+  }
   if (choice) {
     const sent = (id: number) => {
       if (!guest) {
         rememberStep(id, step);
-        router.push('/confirm/' + id + (mode === 'bar' ? '?from=bar' : ''));
+        router.push('/confirm/' + id + (mode === 'bar' ? kiosk ? '?from=bar&kiosk=1' : '?from=bar' : ''));
         return;
       }
       history.replaceState(null, '', '/guest?ticket=' + id);
@@ -214,9 +247,9 @@ export function Menu({ guest = false }: { guest?: boolean }) {
     const refreshMenu = () => reload(r => r + 1);
     const { item, surprise } = choice;
     if (!('kind' in item) || (item.kind === 'recipe' && item.side === 'bar')) {
-      return <CocktailOrder key={'kind' in item ? item.id : item.name}
-        initial={item} guest={guest} service={menu} featured={!step}
-        refresh={refreshMenu} back={() => pick(null)} surprise={surprise} sent={sent} />;
+      return <>{flight}<CocktailOrder key={'kind' in item ? item.id : item.name}
+        initial={item} guest={guest} service={menu} featured={!step} flightBack={privateMenu ? choice.from ?? (step?.by ? 'back' : 'secret menu') : undefined}
+        refresh={refreshMenu} back={() => pick(null)} surprise={surprise} sent={sent} /></>;
     }
     return (
       <SpecialCard
@@ -231,6 +264,23 @@ export function Menu({ guest = false }: { guest?: boolean }) {
       />
     );
   }
+  if (flight) return <>{flight}</>;
+  if (!guest && step?.by === 'liquor') {
+    const stock = menu.ingredients.filter(i=>i.group_name==='Spirits' && i.on_hand);
+    return <main className="bar-list maker-list">
+      <PhoneViewport bg={COLORS.bar.bg} />
+      <div className="list-inner">
+        <div className="list-top"><button onClick={()=>navigate(null)}>← Bar menu</button><Logo size={33} color="currentColor"/></div>
+        <div className="list-title"><h1>liquor</h1></div>
+        <div className="drink-scroll">
+          {stock.map(i=><div className="drink-line" key={i.id}>
+            <Art name="rocks" size={48}/><span><strong>{i.name}</strong>{i.bottle&&<small>{i.bottle}</small>}</span>
+          </div>)}
+          {failed?<button onClick={()=>reload(x=>x+1)}>Couldn’t refresh. Try again</button>:!loaded?<p>Checking stock…</p>:!stock.length&&<p>No spirits on hand.</p>}
+        </div>
+      </div>
+    </main>;
+  }
   const header = (
     <header className="mast">
       <div className="brand">
@@ -240,12 +290,18 @@ export function Menu({ guest = false }: { guest?: boolean }) {
           <span>大豆</span>
         </div>
       </div>
-      {!guest && !kiosk && (
+      {!guest && !kiosk && !step && (
         <button
           className="modebtn"
           onClick={() => {
             navigate(null);
-            setMode(mode === 'bar' ? 'cafe' : 'bar');
+            const next = mode === 'bar' ? 'cafe' : 'bar';
+            setMode(next);
+            try { sessionStorage.setItem('daizu-side', next); } catch {}
+            const url = new URL(location.href);
+            url.searchParams.set('mode', next);
+            url.searchParams.delete('resume');
+            window.history.replaceState(null, '', url.pathname + url.search);
           }}
         >
           {mode === 'bar' ? '→ cafe' : '→ bar'}
@@ -271,7 +327,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
   const ahead = mode === 'cafe' && <AheadStrip palette={palette} />;
   const footer = (
     <>
-      {mode === 'bar' && !step && !selected && <GuestLinks menu={menu} navigate={navigate} wineOnly />}
+      {!guest && mode === 'bar' && !step && !selected && <GuestLinks menu={menu} navigate={navigate} household />}
       <p className="forbean">— for bean&apos;s favorite human —</p>
     </>
   );
@@ -321,7 +377,7 @@ export function Menu({ guest = false }: { guest?: boolean }) {
         {!guest && (
           <BaristaDot
             mode={mode}
-            onOpen={() => router.push(mode === 'bar' ? '/barista?from=bar' : '/barista')}
+            onOpen={() => router.push(mode === 'bar' ? (kiosk ? '/barista?from=bar&kiosk=1' : '/barista?from=bar') : '/barista')}
             palette={palette}
           />
         )}
@@ -610,6 +666,7 @@ function BaristaDot({ mode, onOpen, palette }: {
       onPointerUp={cancelPress}
       onPointerLeave={cancelPress}
       onPointerCancel={cancelPress}
+      onClick={e=>{ if(e.detail===0) onOpen(); }}
       aria-label="barista access (long press)"
       className="makerAccess"
       style={{

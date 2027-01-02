@@ -11,7 +11,7 @@ import './board.css';
 
 type Side = 'cafe' | 'bar';
 export type Step = { side: Side; by: string | null; sel: [string, string][]; all: boolean; page: number; directWine?: boolean };
-export type Choice = { item: BookDrink | Pour | (typeof COCKTAILS)[number]; surprise?: boolean };
+export type Choice = { item: BookDrink | Pour | (typeof COCKTAILS)[number]; surprise?: boolean; from?: "index" | "cocktails" };
 export const first = (side: Side): Step => ({ side, by: null, sel: [], all: false, page: 0 });
 
 export function Bean({ toggle, guest, tablet }: { toggle: () => void; guest: boolean; tablet: boolean }) {
@@ -191,18 +191,19 @@ export function Board({
     />
   );
 }
-export function GuestLinks({ menu, navigate, wineOnly = false }: {
+export function GuestLinks({ menu, navigate, household = false }: {
   menu: ServiceMenu;
   navigate: (s: Step) => void;
-  wineOnly?: boolean;
+  household?: boolean;
 }) {
-  const kinds = (wineOnly ? ['wine'] : ['beer', 'wine']).filter((k) => menu.pours.some((p) => p.kind === k && p.qty));
+  const kinds = household ? ['wine','beer','liquor'] :
+    ['beer','wine'].filter(k=>menu.pours.some(p=>p.kind===k && p.qty>0));
   return kinds.length ? (
-    <nav className="guestExtras" aria-label="Other drinks">
-      {kinds.map((k) => (
-        <button key={k} onClick={() => navigate({ ...first('bar'), by: k, directWine: wineOnly })}>
-          <Art name={k} />
-          {k === 'beer' ? 'Beer' : 'Wine'}
+    <nav className={household?'guestExtras barExtras':'guestExtras'} aria-label="Other drinks">
+      {kinds.map(k=>(
+        <button key={k} onClick={()=>navigate({...first('bar'),by:k,directWine:household})}>
+          <Art name={k==='liquor'?'rocks':k}/>
+          {k[0].toUpperCase()+k.slice(1)}
         </button>
       ))}
     </nav>

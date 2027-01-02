@@ -22,7 +22,7 @@ export function Confirmation({
   const router = useRouter();
   const fromBar =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('from') === 'bar' : false;
-  const backUrl = fromBar ? '/?mode=bar' : '/';
+  const kiosk = !guest && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('kiosk') === '1';
 
   const [order, setOrder] = useState<Order | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(5);
@@ -47,16 +47,18 @@ export function Confirmation({
   };
 
   const isCocktail = order?.category === 'bar';
+  const backUrl = kiosk ? '/bar' : fromBar || isCocktail ? '/?mode=bar' : '/?mode=cafe';
+  const step = guest ? null : readStep(id);
   const pour = order?.special && order.special.kind !== 'recipe' ? order.special : null;
   const palette =
-    order?.special?.kind === 'recipe'
+    order?.special?.kind === 'recipe' && step && !step.directWine
       ? { ...COLORS[order.special.side], bg: isCocktail ? '#421821' : '#10241d' }
-      : isCocktail || guest
+      : isCocktail || guest || (!order && fromBar)
         ? COLORS.bar
         : COLORS.cafe;
   function goBack(cancelled = false) {
     if (onReturn) return onReturn(cancelled);
-    router.push(readStep(id) ? backUrl + (fromBar ? '&' : '?') + 'resume=' + id : backUrl);
+    router.replace(step ? backUrl + (kiosk ? '?' : '&') + 'resume=' + id : backUrl);
   }
 
   // Build STATUSES with contextual brewing/mixing label
@@ -129,7 +131,7 @@ export function Confirmation({
     setBoardPressing(true);
     boardTimer.current = setTimeout(() => {
       setBoardPressing(false);
-      router.push('/barista');
+      router.push(kiosk ? '/barista?from=bar&kiosk=1' : fromBar || isCocktail ? '/barista?from=bar' : '/barista');
     }, 350);
   };
   const cancelBoardPress = () => {

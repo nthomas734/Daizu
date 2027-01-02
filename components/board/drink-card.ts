@@ -38,7 +38,8 @@ export function cardFor(drink: Drink, houses: ServiceMenu['houses'], spirit?: st
   if (!('kind' in drink)) {
     const house = houses?.[drink.name];
     const card: Card = house ? {...house,lines:guest ? [] : house.lines || []}
-      : {name:drink.name, by:'Daizu · House', icon:drink.glass, note:drink.note, lines:[]};
+      : {name:drink.name, by:'House drink', icon:drink.glass, note:drink.note, lines:[]};
+    if (card.by === 'Daizu · House') card.by = 'House drink';
     const pick = options?.find((w) => w.name === spirit);
     if (pick) {
       if (card.lines.length) card.lines = [{...card.lines[0],name:pick.name},...card.lines.slice(1)];

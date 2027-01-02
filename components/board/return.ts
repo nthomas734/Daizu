@@ -16,7 +16,7 @@ export function readStep(id: string | null): Step | null {
     const s = saved.step;
     if (
       ['cafe', 'bar'].includes(s.side) &&
-      [null, 'spirit', 'taste', 'beer', 'wine'].includes(s.by) &&
+      [null, 'spirit', 'taste', 'beer', 'wine', 'list'].includes(s.by) &&
       Number.isSafeInteger(s.page) &&
       s.page >= 0 &&
       typeof s.all === 'boolean' &&
