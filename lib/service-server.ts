@@ -158,6 +158,8 @@ async function selectMenu(guest: boolean, inventory: boolean, order?: Offered): 
             optional: x.optional,
             spirit: x.spirit,
             alternative: catalog ? options[pos][1] : undefined,
+            other: catalog ? options[pos][2] : undefined,
+            pinned: catalog && x.preferred_id ? true : undefined,
           };
         })
         .filter((i) => catalog || i.on_hand);

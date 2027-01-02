@@ -142,6 +142,7 @@ export type OrderCard = {
   labels: Record<string, {item:string; name:string; detail?:string; alternatives?:string[]; amount?:string}>;
 };
 export type BookDrink = {
+ entry?: number;
  order_card?: OrderCard;
  flight?: { label:string; by:string; short:string; menu:string; note:string; story?:string|null; rank:number };
  selection?:string; icon?:string; glassLabel?:string|null; equipment?:(string|{item:string;amount?:string})[]; versionNote?:string;
@@ -151,7 +152,7 @@ export type BookDrink = {
  source_bar?:string|null; source_address?:string|null; check_note?:string|null;
  blurb:string; base:string|null; tastes:string[]; temp:'hot'|'iced'|'both'|null;
  milk:boolean; style:string|null; espresso:boolean;
- ingredients:(Ingredient & {amount:string; optional:boolean; spirit:boolean; position?:number; detail?:string|null; alternative?:Ingredient})[];
+ ingredients:(Ingredient & {amount:string; optional:boolean; spirit:boolean; position?:number; detail?:string|null; alternative?:Ingredient; other?:Ingredient; pinned?:boolean})[];
 };
 export type HouseCard = {
  name: string; by: string; icon: string; note: string; hint?: string; bourbonNote?: string;

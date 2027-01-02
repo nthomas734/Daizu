@@ -1224,3 +1224,8 @@ grant execute on function public.daizu_restore_receipt(jsonb) to service_role;
 -- New drinks and earlier snapshots can still use the standard card.
 alter table public.daizu_drinks add column if not exists order_card jsonb;
 alter table public.daizu_service add column if not exists house_cards jsonb;
+
+-- 22. Tonight's private planner requires a one-time inventory baseline.
+-- Apply MIGRATION-BOTTLE-CHECK.sql, MIGRATION-TONIGHT.sql, then
+-- MIGRATION-TONIGHT-SHOP.sql after the catalog import. See UPDATE-TONIGHT.md.
+-- Keep the personal baseline and stock seed out of this schema-only file.

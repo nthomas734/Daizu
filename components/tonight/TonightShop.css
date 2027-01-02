@@ -1,0 +1,201 @@
+.tonight-shop {
+  --ts-mono: DaizuLibraryGeist, ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --ts-brass: #c8a97e;
+  --ts-muted: rgba(245, 237, 224, 0.78);
+  --ts-rule: 1px solid rgba(245, 237, 224, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 0 auto;
+  min-height: 100%;
+  min-width: 0;
+  background: #1a2a3f;
+  color: #f5ede0;
+  font:
+    400 16px/1.5 DaizuLibraryManrope,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.tonight-shop,
+.tonight-shop * {
+  box-sizing: border-box;
+}
+.tonight-shop h1 {
+  margin: 0;
+  font:
+    300 40px/1.05 DaizuLibraryFraunces,
+    'Iowan Old Style',
+    'Palatino Linotype',
+    Georgia,
+    serif;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+.tonight-shop .ts-heading,
+.tonight-shop .ts-label,
+.tonight-shop .ts-quantity,
+.tonight-shop .ts-choices label,
+.tonight-shop button {
+  font: 700 11px/1.5 var(--ts-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.tonight-shop .ts-heading {
+  letter-spacing: 0.18em;
+  color: var(--ts-brass);
+}
+.tonight-shop .ts-choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 19px;
+}
+.tonight-shop .ts-choices label.ts-more {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 22px;
+  border: none;
+}
+@media (max-width: 350px) {
+  .tonight-shop .ts-choices {
+    gap: 19px 5px;
+  }
+  .tonight-shop .ts-choices label:not(.ts-more) {
+    padding-inline: 5px;
+    letter-spacing: 0.04em;
+  }
+  .tonight-shop .ts-label {
+    letter-spacing: 0.08em;
+  }
+}
+.tonight-shop .ts-choices label {
+  position: relative;
+  color: var(--ts-brass);
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  max-width: 100%;
+}
+.tonight-shop select {
+  position: absolute;
+  inset: -9px -2px;
+  opacity: 0;
+  width: calc(100% + 4px);
+  height: calc(100% + 19px);
+  font-size: 16px;
+}
+.tonight-shop .ts-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #0a0a0a;
+  border: var(--ts-rule);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.tonight-shop .ts-label {
+  color: var(--ts-muted);
+  font-weight: 500;
+}
+.tonight-shop .ts-list {
+  border-color: rgba(200, 169, 126, 0.35);
+  gap: 2px;
+}
+.tonight-shop .ts-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: var(--ts-rule);
+}
+.tonight-shop .ts-quantity {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-align: right;
+  flex: none;
+  max-width: 48%;
+}
+.tonight-shop .ts-detail,
+.tonight-shop .ts-note {
+  color: var(--ts-muted);
+  font-size: 13px;
+}
+.tonight-shop .ts-pending {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.tonight-shop .ts-have {
+  color: var(--ts-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.tonight-shop .ts-note {
+  line-height: 1.4;
+}
+.tonight-shop button {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--ts-brass);
+  color: #0a0a0a;
+  font-size: 13px;
+}
+.tonight-shop button:disabled {
+  opacity: 0.7;
+}
+.tonight-shop select,
+.tonight-shop button {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tonight-shop button:focus-visible,
+.tonight-shop label:has(select:focus-visible) {
+  outline: 2px solid #f5ede0;
+  outline-offset: 3px;
+}
+.tonight-shop button:active:enabled,
+.tonight-shop label:active {
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tonight-shop button {
+    transition: transform 120ms ease-out;
+  }
+  .tonight-shop button:active:enabled {
+    transform: scale(0.98);
+  }
+}
+.tonight-shop .ts-short button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  border-top: var(--ts-rule);
+  padding: 8px 0;
+}
+.tonight-shop .ts-short button span:last-child {
+  color: var(--brass);
+}
+.tonight-shop .ts-short small {
+  display: block;
+  color: var(--ts-muted);
+  font-size: 14px;
+}

@@ -73,6 +73,13 @@ export function Inventory({ open, show, exitTab, badge, initial }: {
       )}
       {!open && menu && (
         <>
+          <button type="button" className="cabinetEntry" onClick={() => {
+            const source = new URLSearchParams(window.location.search).get('from');
+            window.location.assign('/barista/tonight' + (source === 'bar' ? '?from=bar' : ''));
+          }}>
+            <span>Tonight’s pick<small>Check the cabinet · Plan a shop</small></span>
+            <span aria-hidden="true">›</span>
+          </button>
           <div className="shelfHeading">
             <h2>guest ordering</h2>
             <button
